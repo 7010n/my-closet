@@ -2,26 +2,50 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <title>MY CLOSET</title>
   <style>
-    body{font-family:system-ui,-apple-system,sans-serif;margin:0;background:#f5f5f5;color:#111;padding-bottom:88px}
-    header{position:sticky;top:0;background:#fff;border-bottom:1px solid #e5e5e5;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;z-index:10}
-    main{padding:16px;max-width:640px;margin:0 auto}
-    .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-    .card{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:12px}
-    .card img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px;background:#eee;display:block}
-    .ph{width:100%;aspect-ratio:1/1;border-radius:8px;background:#eee;display:flex;align-items:center;justify-content:center;color:#666;font-size:13px}
-    .row{display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap}
-    button{border:1px solid #111;background:#111;color:#fff;border-radius:8px;padding:9px 12px;font-size:14px;cursor:pointer}
-    button.sub{background:#fff;color:#111}
-    input,select{width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:8px;margin-top:6px;margin-bottom:12px;font-size:15px;background:#fff}
-    .panel{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:16px}
-    nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e5e5e5;display:grid;grid-template-columns:repeat(2,1fr);z-index:10}
-    nav button{border:none;border-radius:0;background:transparent;color:#111;padding:15px;font-weight:700}
-    nav button.active{background:#111;color:#fff}
-    .muted{color:#666;font-size:13px}
-    .err{color:#b00020;font-size:13px;margin-top:8px}
+    :root{
+      --bg:#f5f5f5;--card:#fff;--line:#e5e5e5;--ink:#111;--muted:#666;
+    }
+    *{box-sizing:border-box}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;margin:0;background:var(--bg);color:var(--ink);padding-bottom:84px}
+    header{position:sticky;top:0;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;z-index:20}
+    .cats{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line);scrollbar-width:none}
+    .cats::-webkit-scrollbar{display:none}
+    .chip{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:6px 12px;font-size:12px;white-space:nowrap;cursor:pointer}
+    .chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+    main{padding:10px 12px;max-width:760px;margin:0 auto}
+    .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+    .tile{position:relative;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;aspect-ratio:3/4;cursor:pointer}
+    .tile img{width:100%;height:100%;object-fit:cover;display:block;background:#eee}
+    .tile .ph{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#efefef;color:var(--muted);font-size:11px;padding:6px;text-align:center}
+    .badge{position:absolute;left:5px;bottom:5px;background:rgba(17,17,17,.78);color:#fff;font-size:10px;padding:2px 6px;border-radius:999px;line-height:1.3}
+    .wear-badge{position:absolute;right:5px;top:5px;background:rgba(255,255,255,.92);color:var(--ink);border:1px solid var(--line);font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px}
+    .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+    label{display:block;font-size:13px;font-weight:600;margin-bottom:12px}
+    input,select{width:100%;padding:10px 12px;border:1px solid #ccc;border-radius:8px;margin-top:6px;font-size:15px;background:#fff;color:var(--ink)}
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    button{border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer}
+    button.sub{background:#fff;color:var(--ink);border-color:#ccc}
+    button.danger{background:#fff;color:#b00020;border-color:#e2b4bc}
+    .muted{color:var(--muted);font-size:12px}
+    .err{color:#b00020;font-size:12px;margin-top:6px}
+    .preview-box{margin-top:8px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fafafa;max-height:240px;display:flex;align-items:center;justify-content:center}
+    .preview-box img{max-width:100%;max-height:240px;object-fit:contain;display:block}
+    nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(2,1fr);z-index:20}
+    nav button{border:none;border-radius:0;background:transparent;color:var(--ink);padding:14px 8px;font-size:13px}
+    nav button.active{background:var(--ink);color:#fff}
+
+    /* 全体像モーダル */
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,.86);z-index:50;display:none;flex-direction:column;justify-content:space-between;padding:14px}
+    .modal.open{display:flex}
+    .modal-top{display:flex;justify-content:space-between;align-items:center;color:#fff}
+    .modal-img-wrap{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;margin:10px 0}
+    .modal-img-wrap img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
+    .modal-sheet{background:#fff;color:var(--ink);border-radius:14px;padding:14px}
+    .modal-title{font-size:16px;font-weight:700}
+    .modal-meta{font-size:12px;color:var(--muted);margin-top:4px}
   </style>
 </head>
 <body>
@@ -29,14 +53,31 @@
     <strong>● MY CLOSET</strong>
     <span class="muted" id="count">0点</span>
   </header>
+  <div class="cats" id="cats"></div>
   <main id="app"></main>
+
   <nav>
     <button id="tab-list" class="active" type="button">クローゼット</button>
     <button id="tab-add" type="button">登録</button>
   </nav>
+
+  <!-- 写真全体像＋操作モーダル -->
+  <div class="modal" id="modal" aria-hidden="true">
+    <div class="modal-top">
+      <span id="modal-count" class="muted" style="color:#ddd"></span>
+      <button type="button" class="sub" id="modal-close" style="padding:6px 12px">閉じる</button>
+    </div>
+    <div class="modal-img-wrap" id="modal-img-wrap"></div>
+    <div class="modal-sheet" id="modal-sheet"></div>
+  </div>
+
   <script>
     const KEY = "my_closet_items_v1";
+    const CATEGORIES = ["すべて","トップス","ボトムス","ワンピース","セットアップ","アウター","靴","バッグ"];
     let tab = "list";
+    let activeCat = "すべて";
+    let editingId = null;
+    let modalId = null;
     let draftPhoto = "";
     let items = [];
 
@@ -65,124 +106,229 @@
       }[m]));
     }
 
+    function compressPhoto(file, cb) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const max = 1000;
+          const scale = Math.min(1, max / Math.max(img.width, img.height));
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          cb(canvas.toDataURL("image/jpeg", 0.82));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderCats() {
+      const el = document.getElementById("cats");
+      el.style.display = tab === "list" ? "flex" : "none";
+      el.innerHTML = CATEGORIES.map(c =>
+        `<button type="button" class="chip ${c === activeCat ? "active" : ""}" data-cat="${esc(c)}">${esc(c)}</button>`
+      ).join("");
+      el.querySelectorAll(".chip").forEach(btn => {
+        btn.onclick = () => { activeCat = btn.dataset.cat; render(); };
+      });
+    }
+
+    function openForm(item = null) {
+      tab = "add";
+      editingId = item ? item.id : null;
+      draftPhoto = item ? (item.photo || "") : "";
+      closeModal();
+      render();
+    }
+
     function render() {
-      document.getElementById("count").textContent = `${items.length}点`;
+      renderCats();
+      const filtered = activeCat === "すべて" ? items : items.filter(it => it.cat === activeCat);
+      document.getElementById("count").textContent =
+        activeCat === "すべて" ? `${items.length}点` : `${filtered.length}/${items.length}点`;
       document.getElementById("tab-list").classList.toggle("active", tab === "list");
       document.getElementById("tab-add").classList.toggle("active", tab === "add");
+      document.getElementById("tab-add").textContent = editingId ? "編集中" : "登録";
+
       const app = document.getElementById("app");
 
       if (tab === "add") {
+        const target = editingId ? items.find(x => x.id === editingId) : null;
+        const catOptions = CATEGORIES.filter(c => c !== "すべて").map(c =>
+          `<option ${target && target.cat === c ? "selected" : ""}>${esc(c)}</option>`
+        ).join("");
+
         app.innerHTML = `
           <form class="panel" id="form">
-            <label>写真（任意）<input type="file" accept="image/*" id="photo"></label>
-            <label>ブランド名<input id="brand" placeholder="例: COS, UNIQLO" required></label>
-            <label>カテゴリ
-              <select id="cat">
-                <option>トップス</option><option>ボトムス</option><option>ワンピース</option><option>セットアップ</option>
-                <option>アウター</option><option>靴</option><option>バッグ</option>
-              </select>
+            <h2 style="margin:0 0 14px;font-size:16px">${target ? "アイテムを編集" : "新規登録"}</h2>
+            <label>写真（カメラ／ライブラリから選択）
+              <input type="file" accept="image/*" id="photo">
+              <div class="preview-box" id="preview">${
+                draftPhoto ? `<img src="${draftPhoto}" alt="">` : `<span class="muted" style="padding:20px">未選択</span>`
+              }</div>
             </label>
-            <label>購入価格（任意・後で追記可）<input id="price" type="number" min="0" placeholder="未設定"></label>
-            <label>初期着用回数<input id="wears" type="number" min="0" value="0"></label>
+            ${draftPhoto ? `<div class="row" style="margin-bottom:12px"><button type="button" class="sub" id="clear-photo">写真を外す</button></div>` : ""}
+            <label>ブランド名
+              <input id="brand" required placeholder="例: UNITED TOKYO, HARE" value="${esc(target ? target.brand : "")}">
+            </label>
+            <label>カテゴリ
+              <select id="cat">${catOptions}</select>
+            </label>
+            <label>購入価格（任意・後で追記可）
+              <input id="price" type="number" min="0" placeholder="未設定" value="${target && target.price != null ? target.price : ""}">
+            </label>
+            <label>着用回数
+              <input id="wears" type="number" min="0" value="${target ? (target.wears || 0) : 0}">
+            </label>
             <div class="row">
-              <button type="submit">保存する</button>
+              <button type="submit">${target ? "更新する" : "保存する"}</button>
               <button type="button" class="sub" id="cancel-add">キャンセル</button>
             </div>
             <div class="err" id="form-err"></div>
           </form>`;
 
+        document.getElementById("photo").addEventListener("change", (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          compressPhoto(f, (dataUrl) => {
+            draftPhoto = dataUrl;
+            document.getElementById("preview").innerHTML = `<img src="${draftPhoto}" alt="">`;
+          });
+        });
+
+        const clearBtn = document.getElementById("clear-photo");
+        if (clearBtn) {
+          clearBtn.onclick = () => {
+            draftPhoto = "";
+            document.getElementById("preview").innerHTML = `<span class="muted" style="padding:20px">未選択</span>`;
+          };
+        }
+
         document.getElementById("cancel-add").onclick = () => {
+          editingId = null;
           draftPhoto = "";
           tab = "list";
           render();
         };
-
-        document.getElementById("photo").addEventListener("change", (e) => {
-          const f = e.target.files && e.target.files[0];
-          if (!f) return;
-          const img = new Image();
-          const reader = new FileReader();
-          reader.onload = () => {
-            img.onload = () => {
-              const c = document.createElement("canvas");
-              const max = 800;
-              const scale = Math.min(1, max / Math.max(img.width, img.height));
-              c.width = Math.round(img.width * scale);
-              c.height = Math.round(img.height * scale);
-              c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-              draftPhoto = c.toDataURL("image/jpeg", 0.8);
-            };
-            img.src = reader.result;
-          };
-          reader.readAsDataURL(f);
-        });
 
         document.getElementById("form").addEventListener("submit", (e) => {
           e.preventDefault();
           const brand = document.getElementById("brand").value.trim();
           if (!brand) return;
-          const priceVal = document.getElementById("price").value;
-          const wearsVal = Number(document.getElementById("wears").value || 0);
-          items.unshift({
-            id: Date.now(),
+          const priceRaw = document.getElementById("price").value;
+          const record = {
+            id: target ? target.id : Date.now(),
             brand,
             cat: document.getElementById("cat").value,
-            price: priceVal === "" ? null : Math.max(0, Number(priceVal)),
-            wears: Math.max(0, wearsVal),
+            price: priceRaw === "" ? null : Math.max(0, Number(priceRaw)),
+            wears: Math.max(0, Number(document.getElementById("wears").value || 0)),
             photo: draftPhoto
-          });
-          draftPhoto = "";
+          };
+
+          const prev = items.slice();
+          if (target) {
+            items = items.map(x => x.id === target.id ? record : x);
+          } else {
+            items.unshift(record);
+          }
+
           if (!saveItems()) {
-            document.getElementById("form-err").textContent = "保存容量の上限に達しました。写真なしでお試しください。";
-            items.shift();
+            items = prev;
+            document.getElementById("form-err").textContent = "保存容量の上限に達しました。写真を減らすか外してお試しください。";
             return;
           }
+          editingId = null;
+          draftPhoto = "";
           tab = "list";
           render();
         });
         return;
       }
 
-      if (!items.length) {
-        app.innerHTML = `<div class="panel"><p class="muted">まだ登録がありません。下の「登録」から追加してください。</p></div>`;
+      if (!filtered.length) {
+        app.innerHTML = `<div class="panel"><p class="muted" style="margin:0">表示できるアイテムがありません。下の「登録」から追加してください。</p></div>`;
         return;
       }
 
-      app.innerHTML = `<div class="grid">${items.map(it => {
-        const cpa = (it.price && it.wears > 0) ? ` / 1回約¥${Math.round(it.price / it.wears).toLocaleString()}` : "";
-        return `
-          <div class="card">
-            ${it.photo ? `<img src="${it.photo}" alt="">` : `<div class="ph">写真なし</div>`}
-            <div style="margin-top:8px;font-weight:700">${esc(it.brand)}</div>
-            <div class="muted">${esc(it.cat)}・${it.wears}回${it.price != null ? `・¥${Number(it.price).toLocaleString()}` : ""}${cpa}</div>
-            <div class="row">
-              <button type="button" data-act="inc" data-id="${it.id}">+1</button>
-              <button type="button" class="sub" data-act="dec" data-id="${it.id}">-1</button>
-              <button type="button" class="sub" data-act="price" data-id="${it.id}">価格</button>
-            </div>
-          </div>`;
-      }).join("")}</div>`;
+      app.innerHTML = `<div class="grid3">${filtered.map(it => `
+        <div class="tile" data-id="${it.id}">
+          ${it.photo
+            ? `<img src="${it.photo}" alt="${esc(it.brand)}">`
+            : `<div class="ph"><strong>${esc(it.brand)}</strong><span>${esc(it.cat)}</span></div>`}
+          <span class="wear-badge">${it.wears || 0}回</span>
+          <span class="badge">${esc(it.brand)}</span>
+        </div>
+      `).join("")}</div>`;
 
-      app.querySelectorAll("button[data-act]").forEach(btn => {
-        btn.onclick = () => {
-          const id = Number(btn.dataset.id);
-          const it = items.find(x => x.id === id);
-          if (!it) return;
-          if (btn.dataset.act === "inc") it.wears = (it.wears || 0) + 1;
-          if (btn.dataset.act === "dec") it.wears = Math.max(0, (it.wears || 0) - 1);
-          if (btn.dataset.act === "price") {
-            const v = prompt("購入価格（空欄で未設定）", it.price ?? "");
-            if (v === null) return;
-            it.price = v.trim() === "" ? null : Math.max(0, Number(v));
-          }
-          saveItems();
-          render();
-        };
+      app.querySelectorAll(".tile").forEach(tile => {
+        tile.onclick = () => openModal(Number(tile.dataset.id));
       });
     }
 
-    document.getElementById("tab-list").onclick = () => { tab = "list"; render(); };
-    document.getElementById("tab-add").onclick = () => { tab = "add"; render(); };
+    function openModal(id) {
+      const it = items.find(x => x.id === id);
+      if (!it) return;
+      modalId = id;
+      const modal = document.getElementById("modal");
+      const idx = items.findIndex(x => x.id === id);
+      document.getElementById("modal-count").textContent = `${idx + 1} / ${items.length}`;
+      document.getElementById("modal-img-wrap").innerHTML = it.photo
+        ? `<img src="${it.photo}" alt="${esc(it.brand)}">`
+        : `<div class="muted" style="color:#ccc;font-size:14px">写真なし</div>`;
+
+      const cpa = (it.price && it.wears > 0)
+        ? ` ・ 1回約¥${Math.round(it.price / it.wears).toLocaleString()}`
+        : "";
+      const priceText = it.price != null ? `¥${Number(it.price).toLocaleString()}` : "価格未設定";
+
+      document.getElementById("modal-sheet").innerHTML = `
+        <div class="modal-title">${esc(it.brand)}</div>
+        <div class="modal-meta">${esc(it.cat)} ・ ${it.wears || 0}回 ・ ${priceText}${cpa}</div>
+        <div class="row" style="margin-top:12px">
+          <button type="button" id="m-inc">+1</button>
+          <button type="button" class="sub" id="m-dec">-1</button>
+          <button type="button" class="sub" id="m-edit">編集</button>
+          <button type="button" class="danger" id="m-del">削除</button>
+        </div>
+      `;
+
+      document.getElementById("m-inc").onclick = () => { it.wears = (it.wears || 0) + 1; saveItems(); openModal(id); render(); };
+      document.getElementById("m-dec").onclick = () => { it.wears = Math.max(0, (it.wears || 0) - 1); saveItems(); openModal(id); render(); };
+      document.getElementById("m-edit").onclick = () => openForm(it);
+      document.getElementById("m-del").onclick = () => {
+        if (!confirm(`${it.brand} を削除しますか？`)) return;
+        items = items.filter(x => x.id !== id);
+        saveItems();
+        closeModal();
+        render();
+      };
+
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+    }
+
+    function closeModal() {
+      modalId = null;
+      const modal = document.getElementById("modal");
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+    }
+
+    document.getElementById("modal-close").onclick = closeModal;
+    document.getElementById("modal").onclick = (e) => {
+      if (e.target.id === "modal" || e.target.id === "modal-img-wrap") closeModal();
+    };
+
+    document.getElementById("tab-list").onclick = () => {
+      editingId = null;
+      draftPhoto = "";
+      tab = "list";
+      render();
+    };
+    document.getElementById("tab-add").onclick = () => openForm(null);
+
     loadItems();
     render();
   </script>
