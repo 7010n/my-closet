@@ -213,6 +213,8 @@
     const KEY = "my_closet_items_v1";
     const LOG_KEY = "my_closet_logs_v1";
     const OUTFIT_KEY = "my_closet_outfits_v1";
+    const DB_NAME = "my_closet_db";
+    const DB_STORE = "state";
     const CATS = ["すべて","トップス","シャツ","ボトムス","ワンピース","セットアップ","アウター","靴","バッグ"];
 
     let navTab = "home";
@@ -225,6 +227,7 @@
     let items = [];
     let logs = [];
     let outfits = {};
+    let db = null;
 
     const now = new Date();
     let calYear = now.getFullYear();
@@ -239,28 +242,94 @@
       return `${y}-${m}-${day}`;
     }
 
-    function loadData() {
-      try {
-        items = JSON.parse(localStorage.getItem(KEY) || "[]");
-        if (!Array.isArray(items)) items = [];
-      } catch (_) { items = []; }
-      try {
-        logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
-        if (!Array.isArray(logs)) logs = [];
-      } catch (_) { logs = []; }
-      try {
-        outfits = JSON.parse(localStorage.getItem(OUTFIT_KEY) || "{}");
-        if (!outfits || typeof outfits !== "object") outfits = {};
-      } catch (_) { outfits = {}; }
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        if (!("indexedDB" in window)) return reject(new Error("no-idb"));
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const d = req.result;
+          if (!d.objectStoreNames.contains(DB_STORE)) d.createObjectStore(DB_STORE);
+        };
+        req.onsuccess = () => { db = req.result; resolve(db); };
+        req.onerror = () => reject(req.error);
+      });
     }
 
-    function saveItems() {
-      try { localStorage.setItem(KEY, JSON.stringify(items)); return true; } catch (_) { return false; }
+    function idbGet(key) {
+      return new Promise((resolve) => {
+        if (!db) return resolve(undefined);
+        const tx = db.transaction(DB_STORE, "readonly");
+        const req = tx.objectStore(DB_STORE).get(key);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(undefined);
+      });
     }
-    function saveLogs() {
+
+    function idbSet(key, val) {
+      return new Promise((resolve) => {
+        if (!db) return resolve(false);
+        const tx = db.transaction(DB_STORE, "readwrite");
+        const req = tx.objectStore(DB_STORE).put(val, key);
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => resolve(false);
+      });
+    }
+
+    function readLS(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        return parsed ?? fallback;
+      } catch (_) { return fallback; }
+    }
+
+    async function loadData() {
+      const lsItems = readLS(KEY, []);
+      const lsLogs = readLS(LOG_KEY, []);
+      const lsOutfits = readLS(OUTFIT_KEY, {});
+      items = Array.isArray(lsItems) ? lsItems : [];
+      logs = Array.isArray(lsLogs) ? lsLogs : [];
+      outfits = (lsOutfits && typeof lsOutfits === "object") ? lsOutfits : {};
+
+      try {
+        await openDB();
+        const dbItems = await idbGet(KEY);
+        const dbLogs = await idbGet(LOG_KEY);
+        const dbOutfits = await idbGet(OUTFIT_KEY);
+
+        if (Array.isArray(dbItems)) {
+          items = dbItems;
+        } else if (items.length) {
+          await idbSet(KEY, items);
+        }
+        if (Array.isArray(dbLogs)) {
+          logs = dbLogs;
+        } else if (logs.length) {
+          await idbSet(LOG_KEY, logs);
+        }
+        if (dbOutfits && typeof dbOutfits === "object") {
+          outfits = dbOutfits;
+        } else if (Object.keys(outfits).length) {
+          await idbSet(OUTFIT_KEY, outfits);
+        }
+      } catch (_) {}
+    }
+
+    async function saveItems() {
+      const ok = await idbSet(KEY, items);
+      if (ok) return true;
+      try {
+        localStorage.setItem(KEY, JSON.stringify(items));
+        return true;
+      } catch (_) { return false; }
+    }
+    async function saveLogs() {
+      if (await idbSet(LOG_KEY, logs)) return;
       try { localStorage.setItem(LOG_KEY, JSON.stringify(logs)); } catch (_) {}
     }
-    function saveOutfits() {
+    async function saveOutfits() {
+      if (await idbSet(OUTFIT_KEY, outfits)) return;
       try { localStorage.setItem(OUTFIT_KEY, JSON.stringify(outfits)); } catch (_) {}
     }
 
@@ -276,26 +345,26 @@
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement("canvas");
-          const max = 1000;
+          const max = 720;
           const scale = Math.min(1, max / Math.max(img.width, img.height));
           canvas.width = Math.round(img.width * scale);
           canvas.height = Math.round(img.height * scale);
           canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-          cb(canvas.toDataURL("image/jpeg", 0.82));
+          cb(canvas.toDataURL("image/jpeg", 0.72));
         };
         img.src = reader.result;
       };
       reader.readAsDataURL(file);
     }
 
-    function recordWear(item, delta, dateStr = toDateStr(new Date())) {
+    async function recordWear(item, delta, dateStr = toDateStr(new Date())) {
       item.wears = Math.max(0, (item.wears || 0) + delta);
       if (delta > 0) {
         logs.unshift({ id: Date.now() + Math.random(), date: dateStr, itemId: item.id, brand: item.brand, cat: item.cat });
         logs = logs.slice(0, 400);
-        saveLogs();
+        await saveLogs();
       }
-      saveItems();
+      await saveItems();
     }
 
     function filteredItems() {
@@ -451,23 +520,23 @@
         };
       });
 
-      document.getElementById("save-outfit").onclick = () => {
+      document.getElementById("save-outfit").onclick = async () => {
         const prev = outfits[selectedDate] || [];
         const added = draftOutfitIds.filter(id => !prev.includes(id));
         outfits[selectedDate] = draftOutfitIds.slice();
-        saveOutfits();
-        added.forEach(id => {
+        await saveOutfits();
+        for (const id of added) {
           const it = items.find(x => x.id === id);
-          if (it) recordWear(it, 1, selectedDate);
-        });
+          if (it) await recordWear(it, 1, selectedDate);
+        }
         picker.style.display = "none";
         render();
       };
 
-      document.getElementById("clear-outfit").onclick = () => {
+      document.getElementById("clear-outfit").onclick = async () => {
         delete outfits[selectedDate];
         draftOutfitIds = [];
-        saveOutfits();
+        await saveOutfits();
         picker.style.display = "none";
         render();
       };
@@ -541,7 +610,7 @@
         document.getElementById("cancel-form").onclick = () => {
           editingId = null; draftPhoto = ""; navTab = "home"; render();
         };
-        document.getElementById("form").addEventListener("submit", e => {
+        document.getElementById("form").addEventListener("submit", async e => {
           e.preventDefault();
           const brand = document.getElementById("brand").value.trim();
           if (!brand) return;
@@ -556,9 +625,9 @@
           };
           const prev = items.slice();
           items = target ? items.map(x => x.id === target.id ? rec : x) : [rec, ...items];
-          if (!saveItems()) {
+          if (!(await saveItems())) {
             items = prev;
-            document.getElementById("form-err").textContent = "保存容量の上限に達しました。写真を減らすか外してお試しください。";
+            document.getElementById("form-err").textContent = "保存に失敗しました。プライベートブラウズ等では保存が制限される場合があります。";
             return;
           }
           editingId = null; draftPhoto = ""; navTab = "home"; render();
@@ -600,7 +669,7 @@
         app.innerHTML = `
           <div class="panel">
             <h2 style="margin:0 0 8px;font-size:15px">バックアップ・復元</h2>
-            <p class="muted" style="margin:0 0 12px">端末変更やブラウザ消去に備えてJSONで保存できます。</p>
+            <p class="muted" style="margin:0 0 12px">端末変更やブラウザ消去に備えてJSONで保存できます（保存先: IndexedDB）。</p>
             <div class="row">
               <button type="button" class="btn" id="export-json">JSON書き出し</button>
               <label class="btn sub" style="margin:0;cursor:pointer">
@@ -620,13 +689,14 @@
           const f = e.target.files && e.target.files[0];
           if (!f) return;
           const r = new FileReader();
-          r.onload = () => {
+          r.onload = async () => {
             try {
               const data = JSON.parse(r.result);
-              if (Array.isArray(data.items)) { items = data.items; saveItems(); }
-              if (Array.isArray(data.logs)) { logs = data.logs; saveLogs(); }
-              if (data.outfits && typeof data.outfits === "object") { outfits = data.outfits; saveOutfits(); }
+              if (Array.isArray(data.items)) { items = data.items; await saveItems(); }
+              if (Array.isArray(data.logs)) { logs = data.logs; await saveLogs(); }
+              if (data.outfits && typeof data.outfits === "object") { outfits = data.outfits; await saveOutfits(); }
               document.getElementById("more-msg").textContent = "復元しました。";
+              render();
             } catch (_) {
               document.getElementById("more-msg").textContent = "JSONの読み込みに失敗しました。";
             }
@@ -678,13 +748,13 @@
           <button type="button" class="btn danger" id="m-del">削除</button>
         </div>`;
 
-      document.getElementById("m-inc").onclick = () => { recordWear(it, 1); openModal(id); render(); };
-      document.getElementById("m-dec").onclick = () => { recordWear(it, -1); openModal(id); render(); };
+      document.getElementById("m-inc").onclick = async () => { await recordWear(it, 1); openModal(id); render(); };
+      document.getElementById("m-dec").onclick = async () => { await recordWear(it, -1); openModal(id); render(); };
       document.getElementById("m-edit").onclick = () => openForm(it);
-      document.getElementById("m-del").onclick = () => {
+      document.getElementById("m-del").onclick = async () => {
         if (!confirm(`${it.brand} を削除しますか？`)) return;
         items = items.filter(x => x.id !== id);
-        saveItems();
+        await saveItems();
         closeModal();
         render();
       };
@@ -719,8 +789,10 @@
       };
     });
 
-    loadData();
-    render();
+    (async () => {
+      await loadData();
+      render();
+    })();
   </script>
 </body>
 </html>
