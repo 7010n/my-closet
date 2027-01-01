@@ -215,7 +215,7 @@
     const OUTFIT_KEY = "my_closet_outfits_v1";
     const DB_NAME = "my_closet_db";
     const DB_STORE = "state";
-    const CATS = ["すべて","トップス","シャツ","ボトムス","ワンピース","セットアップ","アウター","靴","バッグ"];
+    const CATS = ["すべて","トップス","シャツ","パンツ","スカート","ワンピース","セットアップ","アウター","靴","バッグ"];
 
     let navTab = "home";
     let activeCat = "すべて";
@@ -314,6 +314,27 @@
           await idbSet(OUTFIT_KEY, outfits);
         }
       } catch (_) {}
+
+      // 既存の「ボトムス」を「パンツ」へ自動移行
+      let itemsMigrated = false;
+      items = items.map(it => {
+        if (it && it.cat === "ボトムス") {
+          itemsMigrated = true;
+          return { ...it, cat: "パンツ" };
+        }
+        return it;
+      });
+      if (itemsMigrated) await saveItems();
+
+      let logsMigrated = false;
+      logs = logs.map(l => {
+        if (l && l.cat === "ボトムス") {
+          logsMigrated = true;
+          return { ...l, cat: "パンツ" };
+        }
+        return l;
+      });
+      if (logsMigrated) await saveLogs();
     }
 
     async function saveItems() {
