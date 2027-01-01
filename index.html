@@ -90,6 +90,28 @@
   .cal-dots { display: flex; gap: 2px; flex-wrap: wrap; margin-top: 3px; }
   .cal-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
 
+  .outfit-selected-list {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+  }
+  .outfit-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 4px 10px 4px 4px; font-size: 12px; background: var(--bg);
+  }
+  .outfit-chip img {
+    width: 28px; height: 28px; object-fit: contain;
+    background: #f4f4f1; border-radius: 6px;
+  }
+
+  .outfit-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 0; border-bottom: 1px solid var(--line); cursor: pointer;
+  }
+  .outfit-thumb {
+    width: 48px; height: 48px; flex: 0 0 48px;
+    object-fit: contain; background: #f4f4f1; border-radius: 8px;
+  }
+
   .nav {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
     display: grid; grid-template-columns: repeat(4, 1fr);
@@ -417,16 +439,28 @@ function renderCalendar() {
   renderSelectedOutfit();
 }
 
-function renderSelectedOutfit() {
+async function renderSelectedOutfit() {
   document.getElementById("selectedDateLabel").textContent = `${selectedDate} のコーデ`;
   const ids = outfits[selectedDate] || [];
   const wrap = document.getElementById("selectedOutfitList");
-  if (!ids.length) { wrap.textContent = "記録なし"; return; }
-  const names = ids.map((id) => {
+  if (!ids.length) {
+    wrap.className = "msg";
+    wrap.textContent = "記録なし";
+    return;
+  }
+  wrap.className = "outfit-selected-list";
+  const chips = await Promise.all(ids.map(async (id) => {
     const found = items.find((i) => i.id === id);
-    return found ? `${found.brand || "名称なし"}（${found.cat}）` : `#${id}`;
-  });
-  wrap.textContent = names.join(" / ");
+    const label = found ? `${found.brand || "名称なし"}（${found.cat}）` : `#${id}`;
+    const url = found?.photo_path ? await getSignedUrl(found.photo_path) : "";
+    return `
+      <span class="outfit-chip">
+        ${url ? `<img src="${url}" alt="" />` : ""}
+        <span>${label}</span>
+      </span>
+    `;
+  }));
+  wrap.innerHTML = chips.join("");
 }
 
 function renderStats() {
@@ -561,16 +595,23 @@ async function deleteDetailItem() {
   await loadAllData();
 }
 
-function openOutfitModal() {
+async function openOutfitModal() {
   const current = new Set(outfits[selectedDate] || []);
   const wrap = document.getElementById("outfitChecklist");
-  wrap.innerHTML = items.map((i) => `
-    <label style="display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--line);">
+  wrap.innerHTML = `<div class="msg">読み込み中...</div>`;
+  document.getElementById("outfitModal").classList.add("open");
+
+  const urls = await Promise.all(
+    items.map((i) => (i.photo_path ? getSignedUrl(i.photo_path) : Promise.resolve("")))
+  );
+
+  wrap.innerHTML = items.map((i, idx) => `
+    <label class="outfit-item">
       <input type="checkbox" value="${i.id}" ${current.has(i.id) ? "checked" : ""} style="width:auto;" />
+      ${urls[idx] ? `<img class="outfit-thumb" src="${urls[idx]}" alt="" />` : `<div class="outfit-thumb"></div>`}
       <span>${i.brand || "名称なし"}（${i.cat}）</span>
     </label>
   `).join("");
-  document.getElementById("outfitModal").classList.add("open");
 }
 
 async function saveOutfit() {
