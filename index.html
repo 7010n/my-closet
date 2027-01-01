@@ -1,825 +1,649 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <title>MY CLOSET</title>
-  <style>
-    :root{
-      --bg:#f4f4f5;
-      --card:#ffffff;
-      --line:#e6e6e8;
-      --ink:#18181b;
-      --muted:#71717a;
-    }
-    *{box-sizing:border-box}
-    body{
-      font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
-      margin:0;
-      background:var(--bg);
-      color:var(--ink);
-      padding-bottom:84px;
-      -webkit-tap-highlight-color:transparent;
-    }
-    .topbar{
-      position:sticky;top:0;z-index:20;
-      background:rgba(255,255,255,.95);
-      backdrop-filter:blur(10px);
-      border-bottom:1px solid var(--line);
-      padding:10px 14px;
-      display:flex;align-items:center;justify-content:space-between;
-    }
-    .brand-logo{font-weight:700;letter-spacing:.14em;font-size:13px;display:flex;align-items:center;gap:6px}
-    .icon-btn{
-      border:1px solid var(--line);background:#fff;color:var(--ink);
-      border-radius:999px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;
-    }
-    .icon-btn.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>my-closet</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --bg: #f6f6f4;
+    --surface: #ffffff;
+    --ink: #171717;
+    --muted: #6e6e6a;
+    --line: #e4e4df;
+    --accent: #171717;
+    --danger: #b42318;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+    padding-bottom: 84px;
+  }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(246,246,244,0.92); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .brand-title { font-weight: 700; font-size: 16px; letter-spacing: 0.04em; }
+  .sync-status { font-size: 11px; color: var(--muted); }
+  .btn {
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    border-radius: 10px; padding: 8px 12px; font-size: 13px; cursor: pointer;
+  }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.danger { color: var(--danger); border-color: #f0c2be; }
+  .btn.sm { padding: 5px 9px; font-size: 12px; }
 
-    .cats{
-      position:sticky;top:49px;z-index:19;
-      display:flex;gap:14px;overflow-x:auto;
-      padding:0 14px;background:#fff;border-bottom:1px solid var(--line);
-      scrollbar-width:none;
-    }
-    .cats::-webkit-scrollbar{display:none}
-    .cat-tab{
-      border:none;background:none;color:var(--muted);
-      padding:11px 2px;font-size:13px;font-weight:600;white-space:nowrap;
-      position:relative;cursor:pointer;
-    }
-    .cat-tab.active{color:var(--ink)}
-    .cat-tab.active::after{
-      content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--ink);
-    }
+  .cat-bar {
+    display: flex; gap: 6px; overflow-x: auto; padding: 10px 14px;
+    border-bottom: 1px solid var(--line); background: var(--bg);
+  }
+  .cat-chip {
+    flex: 0 0 auto; border: 1px solid var(--line); background: var(--surface);
+    border-radius: 999px; padding: 6px 12px; font-size: 12px; color: var(--muted); cursor: pointer;
+  }
+  .cat-chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
 
-    .filter-bar{
-      display:none;gap:8px;padding:10px 12px 0;max-width:780px;margin:0 auto;
-    }
-    .filter-bar.open{display:flex}
-    .filter-bar input,.filter-bar select{
-      margin:0;padding:8px 10px;font-size:13px;border-radius:8px;border:1px solid #d4d4d8;background:#fff;
-    }
+  .grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px;
+  }
+  .tile {
+    position: relative; aspect-ratio: 1 / 1; background: #eaeae5; overflow: hidden; cursor: pointer;
+  }
+  .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tile-wear {
+    position: absolute; right: 6px; bottom: 6px;
+    background: rgba(0,0,0,0.68); color: #fff; font-size: 11px;
+    padding: 2px 6px; border-radius: 999px;
+  }
 
-    main{padding:10px 10px 20px;max-width:780px;margin:0 auto}
+  .panel { padding: 14px 16px; max-width: 780px; margin: 0 auto; }
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px; margin-bottom: 12px;
+  }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .field label { font-size: 12px; color: var(--muted); }
+  input, select {
+    width: 100%; border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 12px; font-size: 14px; background: var(--surface); color: var(--ink);
+  }
 
-    .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
-    .tile{
-      position:relative;background:#fff;border-radius:6px;overflow:hidden;
-      aspect-ratio:1/1;cursor:pointer;border:1px solid #ececef;
-      display:flex;align-items:center;justify-content:center;padding:4px;
-    }
-    .tile img{width:100%;height:100%;object-fit:contain;display:block;background:#fff}
-    .tile .ph{
-      width:100%;height:100%;display:flex;flex-direction:column;
-      align-items:center;justify-content:center;gap:3px;
-      background:#f4f4f5;color:var(--muted);font-size:11px;padding:6px;text-align:center;border-radius:4px;
-    }
-    .wear-pill{
-      position:absolute;right:5px;bottom:5px;
-      background:rgba(24,24,27,.76);color:#fff;
-      font-size:10px;font-weight:600;padding:2px 6px;border-radius:999px;
-    }
+  .cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-day {
+    min-height: 58px; border: 1px solid var(--line); border-radius: 8px;
+    padding: 4px; background: var(--surface); cursor: pointer; font-size: 11px;
+  }
+  .cal-day.selected { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .cal-dots { display: flex; gap: 2px; flex-wrap: wrap; margin-top: 3px; }
+  .cal-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
 
-    .fab{
-      position:fixed;right:16px;bottom:76px;z-index:25;
-      width:52px;height:52px;border-radius:999px;border:none;
-      background:var(--ink);color:#fff;font-size:22px;font-weight:500;
-      box-shadow:0 8px 20px rgba(0,0,0,.22);cursor:pointer;
-      display:flex;align-items:center;justify-content:center;
-    }
+  .nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    background: var(--surface); border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .nav button {
+    border: none; background: transparent; padding: 11px 6px;
+    font-size: 12px; color: var(--muted); cursor: pointer;
+  }
+  .nav button.active { color: var(--ink); font-weight: 700; }
 
-    .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
-    label{display:block;font-size:13px;font-weight:600;margin-bottom:12px}
-    input,select,textarea{
-      width:100%;padding:10px 12px;border:1px solid #d4d4d8;border-radius:8px;
-      margin-top:6px;font-size:15px;background:#fff;color:var(--ink);font-family:inherit;
-    }
-    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-    button.btn{
-      border:1px solid var(--ink);background:var(--ink);color:#fff;
-      border-radius:8px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;
-    }
-    button.btn.sub{background:#fff;color:var(--ink);border-color:#d4d4d8}
-    button.btn.danger{background:#fff;color:#b00020;border-color:#fecdd3}
-    .muted{color:var(--muted);font-size:12px}
-    .err{color:#b00020;font-size:12px;margin-top:6px}
-    .preview-box{
-      margin-top:8px;border:1px solid var(--line);border-radius:8px;
-      min-height:150px;max-height:260px;background:#fff;
-      display:flex;align-items:center;justify-content:center;overflow:hidden;padding:6px;
-    }
-    .preview-box img{max-width:100%;max-height:248px;object-fit:contain;display:block}
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.58);
+    display: none; align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+    background: var(--surface); border-radius: 16px; padding: 16px;
+  }
+  .modal img.full { width: 100%; max-height: 52vh; object-fit: contain; background: #f4f4f1; border-radius: 10px; }
 
-    .cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-    .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
-    .cal-dow{font-size:11px;color:var(--muted);padding:4px 0;font-weight:600}
-    .cal-day{
-      position:relative;aspect-ratio:1/1;border:1px solid var(--line);border-radius:8px;
-      background:#fff;color:var(--ink);font-size:13px;cursor:pointer;
-      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-    }
-    .cal-day.empty{border:none;background:transparent;cursor:default}
-    .cal-day.selected{border-color:var(--ink);background:var(--ink);color:#fff;font-weight:700}
-    .cal-dot{width:5px;height:5px;border-radius:999px;background:var(--ink)}
-    .cal-day.selected .cal-dot{background:#fff}
-    .pick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
-    .pick-tile{
-      position:relative;border:2px solid transparent;border-radius:8px;overflow:hidden;
-      aspect-ratio:1/1;cursor:pointer;background:#fff;padding:2px;
-    }
-    .pick-tile.picked{border-color:var(--ink)}
-    .pick-tile img{width:100%;height:100%;object-fit:contain;display:block}
-    .pick-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);padding:4px;text-align:center}
-
-    .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
-    .stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
-    .stat .num{font-size:20px;font-weight:700;margin-top:4px}
-
-    .log-item{
-      display:flex;justify-content:space-between;align-items:center;
-      padding:10px 0;border-bottom:1px solid var(--line);font-size:13px;
-    }
-    .log-item:last-child{border-bottom:none}
-
-    nav{
-      position:fixed;bottom:0;left:0;right:0;z-index:20;
-      background:#fff;border-top:1px solid var(--line);
-      display:grid;grid-template-columns:repeat(4,1fr);
-      padding-bottom:env(safe-area-inset-bottom);
-    }
-    nav button{
-      border:none;background:none;color:var(--muted);
-      padding:10px 4px;font-size:11px;font-weight:600;cursor:pointer;
-    }
-    nav button.active{color:var(--ink)}
-
-    .modal{
-      position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:50;
-      display:none;flex-direction:column;justify-content:space-between;padding:14px;
-    }
-    .modal.open{display:flex}
-    .modal-top{display:flex;justify-content:space-between;align-items:center;color:#fff}
-    .modal-img-wrap{
-      flex:1;display:flex;align-items:center;justify-content:center;
-      overflow:hidden;margin:10px 0;
-    }
-    .modal-img-wrap img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
-    .modal-sheet{background:#fff;color:var(--ink);border-radius:14px;padding:14px}
-    .modal-title{font-size:16px;font-weight:700}
-    .modal-meta{font-size:12px;color:var(--muted);margin-top:4px}
-  </style>
+  .auth-wrap { max-width: 380px; margin: 48px auto; padding: 0 16px; }
+  .msg { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .err { color: var(--danger); }
+  .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .stat-box { border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .stat-num { font-size: 20px; font-weight: 700; }
+  .stat-lbl { font-size: 12px; color: var(--muted); }
+</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand-logo">● MY CLOSET <span class="muted" id="count" style="letter-spacing:0">0点</span></div>
-    <div class="row" style="gap:6px">
-      <button type="button" class="icon-btn" id="toggle-filter">絞り込み</button>
+
+<div id="authView" class="auth-wrap" style="display:none;">
+  <div class="card">
+    <h2 style="margin:0 0 6px;">my-closet</h2>
+    <p class="msg" style="margin:0 0 14px;">iPhone / PC / Android で同期するにはログインしてください。</p>
+    <div class="field"><label>メールアドレス</label><input id="authEmail" type="email" autocomplete="email" /></div>
+    <div class="field"><label>パスワード</label><input id="authPassword" type="password" autocomplete="current-password" /></div>
+    <div class="row">
+      <button class="btn primary" id="btnSignIn">ログイン</button>
+      <button class="btn" id="btnSignUp">新規登録</button>
+    </div>
+    <div id="authMsg" class="msg"></div>
+  </div>
+</div>
+
+<div id="appView" style="display:none;">
+  <header>
+    <div>
+      <div class="brand-title">my-closet</div>
+      <div id="syncStatus" class="sync-status">同期準備中...</div>
+    </div>
+    <div class="row">
+      <button class="btn sm" id="btnRefresh">更新</button>
+      <button class="btn primary sm" id="btnOpenAdd">＋ 追加</button>
     </div>
   </header>
 
-  <div class="cats" id="cats"></div>
-  <div class="filter-bar" id="filter-bar">
-    <input id="q" placeholder="ブランド名で検索" />
-    <select id="sort">
-      <option value="new">新しい順</option>
-      <option value="wears_desc">着用回数が多い順</option>
-      <option value="wears_asc">着用回数が少ない順</option>
-      <option value="price_desc">価格が高い順</option>
-    </select>
-  </div>
+  <main id="tabCloset">
+    <div class="cat-bar" id="catBar"></div>
+    <div class="grid" id="itemGrid"></div>
+  </main>
 
-  <main id="app"></main>
-
-  <button type="button" class="fab" id="fab-add" aria-label="登録">＋</button>
-
-  <nav>
-    <button type="button" data-nav="home" class="active">ホーム</button>
-    <button type="button" data-nav="calendar">カレンダー</button>
-    <button type="button" data-nav="stats">統計</button>
-    <button type="button" data-nav="more">その他</button>
-  </nav>
-
-  <div class="modal" id="modal" aria-hidden="true">
-    <div class="modal-top">
-      <span id="modal-count" class="muted" style="color:#d4d4d8"></span>
-      <button type="button" class="btn sub" id="modal-close" style="padding:6px 12px">閉じる</button>
+  <main id="tabCalendar" class="panel" style="display:none;">
+    <div class="card">
+      <div class="cal-head">
+        <button class="btn sm" id="prevMonth">‹</button>
+        <strong id="calTitle"></strong>
+        <button class="btn sm" id="nextMonth">›</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
     </div>
-    <div class="modal-img-wrap" id="modal-img-wrap"></div>
-    <div class="modal-sheet" id="modal-sheet"></div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+        <strong id="selectedDateLabel"></strong>
+        <button class="btn sm" id="btnPickOutfit">服を選ぶ</button>
+      </div>
+      <div id="selectedOutfitList" class="msg">記録なし</div>
+    </div>
+  </main>
+
+  <main id="tabStats" class="panel" style="display:none;">
+    <div class="card"><div class="stat-grid" id="statsGrid"></div></div>
+    <div class="card" id="catStats"></div>
+  </main>
+
+  <main id="tabMore" class="panel" style="display:none;">
+    <div class="card">
+      <div class="field"><label>ログイン中アカウント</label><div id="userEmailLabel" class="msg" style="margin:0;"></div></div>
+      <div class="row">
+        <button class="btn" id="btnExportJson">JSON書き出し</button>
+        <label class="btn" style="cursor:pointer;">JSON復元<input id="importJsonInput" type="file" accept="application/json" style="display:none;" /></label>
+        <button class="btn danger" id="btnSignOut">ログアウト</button>
+      </div>
+      <div id="moreMsg" class="msg"></div>
+    </div>
+  </main>
+
+  <nav class="nav">
+    <button class="active" data-tab="closet">クローゼット</button>
+    <button data-tab="calendar">カレンダー</button>
+    <button data-tab="stats">統計</button>
+    <button data-tab="more">その他</button>
+  </nav>
+</div>
+
+<!-- 追加 / 編集モーダル -->
+<div class="modal-backdrop" id="editModal">
+  <div class="modal">
+    <h3 id="editModalTitle" style="margin:0 0 12px;">アイテム追加</h3>
+    <div class="field"><label>写真</label><input id="editPhoto" type="file" accept="image/*" /></div>
+    <div class="field"><label>ブランド</label><input id="editBrand" type="text" placeholder="例: UNIQLO" /></div>
+    <div class="field">
+      <label>カテゴリ</label>
+      <select id="editCat"></select>
+    </div>
+    <div class="field"><label>購入年月（任意・YYYY-MM）</label><input id="editBoughtAt" type="month" /></div>
+    <div class="field"><label>価格（任意・円）</label><input id="editPrice" type="number" min="0" step="1" /></div>
+    <div class="field"><label>着用回数</label><input id="editWears" type="number" min="0" step="1" value="0" /></div>
+    <div class="row" style="justify-content:flex-end;">
+      <button class="btn" id="btnCancelEdit">キャンセル</button>
+      <button class="btn primary" id="btnSaveEdit">保存</button>
+    </div>
   </div>
+</div>
 
-  <script>
-    const KEY = "my_closet_items_v1";
-    const LOG_KEY = "my_closet_logs_v1";
-    const OUTFIT_KEY = "my_closet_outfits_v1";
-    const DB_NAME = "my_closet_db";
-    const DB_STORE = "state";
-    const CATS = ["すべて","トップス","シャツ","パンツ","スカート","ワンピース","セットアップ","アウター","靴","バッグ"];
+<!-- 詳細モーダル -->
+<div class="modal-backdrop" id="detailModal">
+  <div class="modal">
+    <img id="detailImg" class="full" alt="" />
+    <div style="margin-top:10px;">
+      <strong id="detailBrand" style="font-size:17px;"></strong>
+      <div id="detailMeta" class="msg"></div>
+    </div>
+    <div class="row" style="margin-top:12px;">
+      <button class="btn primary sm" id="btnWearPlus">+1</button>
+      <button class="btn sm" id="btnWearMinus">-1</button>
+      <button class="btn sm" id="btnEditItem">編集</button>
+      <button class="btn danger sm" id="btnDeleteItem">削除</button>
+      <button class="btn sm" id="btnCloseDetail" style="margin-left:auto;">閉じる</button>
+    </div>
+  </div>
+</div>
 
-    let navTab = "home";
-    let activeCat = "すべて";
-    let filterOpen = false;
-    let queryText = "";
-    let sortBy = "new";
-    let editingId = null;
-    let draftPhoto = "";
-    let items = [];
-    let logs = [];
-    let outfits = {};
-    let db = null;
+<!-- 日別コーデ選択モーダル -->
+<div class="modal-backdrop" id="outfitModal">
+  <div class="modal">
+    <h3 style="margin:0 0 10px;">この日に着た服</h3>
+    <div id="outfitChecklist"></div>
+    <div class="row" style="justify-content:flex-end; margin-top:12px;">
+      <button class="btn" id="btnCancelOutfit">キャンセル</button>
+      <button class="btn primary" id="btnSaveOutfit">保存</button>
+    </div>
+  </div>
+</div>
 
-    const now = new Date();
-    let calYear = now.getFullYear();
-    let calMonth = now.getMonth();
-    let selectedDate = toDateStr(now);
-    let draftOutfitIds = [];
+<script>
+const SUPABASE_URL = "https://arwdkeftdfchqluwkskb.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_SGMlCsMYXWFFxuyz8z5BsA_defbjfgu";
+const BUCKET = "closet-photos";
 
-    function toDateStr(d) {
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      return `${y}-${m}-${day}`;
+const CATEGORIES = ["すべて", "トップス", "シャツ", "パンツ", "スカート", "ワンピース", "セットアップ", "アウター", "靴", "バッグ"];
+const FORM_CATEGORIES = CATEGORIES.slice(1);
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let currentUser = null;
+let items = [];
+let logs = [];
+let outfits = {};
+let signedUrlCache = {};
+let activeCat = "すべて";
+let calYear, calMonth, selectedDate;
+let detailItemId = null;
+let editingItemId = null;
+
+const normalizeCat = (c) => (c === "ボトムス" ? "パンツ" : (FORM_CATEGORIES.includes(c) ? c : "トップス"));
+const setStatus = (t) => { document.getElementById("syncStatus").textContent = t; };
+const todayStr = () => new Date().toISOString().slice(0, 10);
+
+function initDates() {
+  const now = new Date();
+  calYear = now.getFullYear();
+  calMonth = now.getMonth();
+  selectedDate = todayStr();
+}
+
+async function compressImage(fileOrDataUrl, maxSide = 720, quality = 0.72) {
+  const img = new Image();
+  img.src = typeof fileOrDataUrl === "string" ? fileOrDataUrl : URL.createObjectURL(fileOrDataUrl);
+  await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+  const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(img.width * scale));
+  canvas.height = Math.max(1, Math.round(img.height * scale));
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  return await new Promise((res) => canvas.toBlob((b) => res(b), "image/jpeg", quality));
+}
+
+async function uploadPhoto(itemId, blob) {
+  const path = `${currentUser.id}/${itemId}.jpg`;
+  const { error } = await sb.storage.from(BUCKET).upload(path, blob, {
+    contentType: "image/jpeg",
+    upsert: true,
+  });
+  if (error) throw error;
+  delete signedUrlCache[path];
+  return path;
+}
+
+async function getSignedUrl(path) {
+  if (!path) return "";
+  if (signedUrlCache[path] && signedUrlCache[path].exp > Date.now()) {
+    return signedUrlCache[path].url;
+  }
+  const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(path, 3600);
+  if (error) return "";
+  signedUrlCache[path] = { url: data.signedUrl, exp: Date.now() + 3000 * 1000 };
+  return data.signedUrl;
+}
+
+async function loadAllData() {
+  setStatus("同期中...");
+  const [itemsRes, logsRes, outfitsRes] = await Promise.all([
+    sb.from("closet_items").select("*").eq("user_id", currentUser.id).order("id", { ascending: false }),
+    sb.from("closet_logs").select("*").eq("user_id", currentUser.id).order("created_at", { ascending: false }),
+    sb.from("closet_outfits").select("*").eq("user_id", currentUser.id),
+  ]);
+  if (itemsRes.error || logsRes.error || outfitsRes.error) {
+    setStatus("読み込みエラー");
+    return;
+  }
+  items = (itemsRes.data || []).map((x) => ({ ...x, cat: normalizeCat(x.cat) }));
+  logs = logsRes.data || [];
+  outfits = {};
+  for (const r of outfitsRes.data || []) {
+    outfits[r.date] = Array.isArray(r.item_ids) ? r.item_ids : [];
+  }
+  setStatus(`同期済み (${items.length}点)`);
+  renderAll();
+}
+
+function renderCatBar() {
+  const bar = document.getElementById("catBar");
+  bar.innerHTML = "";
+  CATEGORIES.forEach((cat) => {
+    const b = document.createElement("button");
+    b.className = "cat-chip" + (cat === activeCat ? " active" : "");
+    b.textContent = cat;
+    b.onclick = () => { activeCat = cat; renderCatBar(); renderGrid(); };
+    bar.appendChild(b);
+  });
+}
+
+async function renderGrid() {
+  const grid = document.getElementById("itemGrid");
+  grid.innerHTML = "";
+  const list = activeCat === "すべて" ? items : items.filter((i) => i.cat === activeCat);
+  for (const item of list) {
+    const tile = document.createElement("div");
+    tile.className = "tile";
+    const img = document.createElement("img");
+    img.alt = item.brand || "";
+    if (item.photo_path) {
+      img.src = await getSignedUrl(item.photo_path);
     }
+    const badge = document.createElement("div");
+    badge.className = "tile-wear";
+    badge.textContent = `${item.wears || 0}回`;
+    tile.appendChild(img);
+    tile.appendChild(badge);
+    tile.onclick = () => openDetail(item.id);
+    grid.appendChild(tile);
+  }
+}
 
-    function openDB() {
-      return new Promise((resolve, reject) => {
-        if (!("indexedDB" in window)) return reject(new Error("no-idb"));
-        const req = indexedDB.open(DB_NAME, 1);
-        req.onupgradeneeded = () => {
-          const d = req.result;
-          if (!d.objectStoreNames.contains(DB_STORE)) d.createObjectStore(DB_STORE);
-        };
-        req.onsuccess = () => { db = req.result; resolve(db); };
-        req.onerror = () => reject(req.error);
+function renderCalendar() {
+  document.getElementById("calTitle").textContent = `${calYear}年 ${calMonth + 1}月`;
+  const grid = document.getElementById("calGrid");
+  grid.innerHTML = "";
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const lastDate = new Date(calYear, calMonth + 1, 0).getDate();
+
+  for (let i = 0; i < firstDay; i++) {
+    grid.appendChild(document.createElement("div"));
+  }
+  for (let d = 1; d <= lastDate; d++) {
+    const ds = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const cell = document.createElement("div");
+    cell.className = "cal-day" + (ds === selectedDate ? " selected" : "");
+    cell.innerHTML = `<div>${d}</div>`;
+    const ids = outfits[ds] || [];
+    if (ids.length) {
+      const dots = document.createElement("div");
+      dots.className = "cal-dots";
+      ids.slice(0, 6).forEach(() => {
+        const dot = document.createElement("span");
+        dot.className = "cal-dot";
+        dots.appendChild(dot);
       });
+      cell.appendChild(dots);
     }
+    cell.onclick = () => { selectedDate = ds; renderCalendar(); renderSelectedOutfit(); };
+    grid.appendChild(cell);
+  }
+  renderSelectedOutfit();
+}
 
-    function idbGet(key) {
-      return new Promise((resolve) => {
-        if (!db) return resolve(undefined);
-        const tx = db.transaction(DB_STORE, "readonly");
-        const req = tx.objectStore(DB_STORE).get(key);
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => resolve(undefined);
-      });
-    }
+function renderSelectedOutfit() {
+  document.getElementById("selectedDateLabel").textContent = `${selectedDate} のコーデ`;
+  const ids = outfits[selectedDate] || [];
+  const wrap = document.getElementById("selectedOutfitList");
+  if (!ids.length) { wrap.textContent = "記録なし"; return; }
+  const names = ids.map((id) => {
+    const found = items.find((i) => i.id === id);
+    return found ? `${found.brand || "名称なし"}（${found.cat}）` : `#${id}`;
+  });
+  wrap.textContent = names.join(" / ");
+}
 
-    function idbSet(key, val) {
-      return new Promise((resolve) => {
-        if (!db) return resolve(false);
-        const tx = db.transaction(DB_STORE, "readwrite");
-        const req = tx.objectStore(DB_STORE).put(val, key);
-        req.onsuccess = () => resolve(true);
-        req.onerror = () => resolve(false);
-      });
-    }
+function renderStats() {
+  const totalItems = items.length;
+  const totalWears = items.reduce((s, i) => s + (Number(i.wears) || 0), 0);
+  const totalPrice = items.reduce((s, i) => s + (Number(i.price) || 0), 0);
+  const unworn = items.filter((i) => (Number(i.wears) || 0) === 0).length;
 
-    function readLS(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        if (!raw) return fallback;
-        const parsed = JSON.parse(raw);
-        return parsed ?? fallback;
-      } catch (_) { return fallback; }
-    }
+  document.getElementById("statsGrid").innerHTML = `
+    <div class="stat-box"><div class="stat-num">${totalItems}</div><div class="stat-lbl">登録アイテム</div></div>
+    <div class="stat-box"><div class="stat-num">${totalWears}</div><div class="stat-lbl">総着用回数</div></div>
+    <div class="stat-box"><div class="stat-num">¥${totalPrice.toLocaleString()}</div><div class="stat-lbl">合計購入額</div></div>
+    <div class="stat-box"><div class="stat-num">${unworn}</div><div class="stat-lbl">未着用</div></div>
+  `;
+  const byCat = FORM_CATEGORIES.map((c) => {
+    const n = items.filter((i) => i.cat === c).length;
+    return `<div>${c}: <strong>${n}</strong></div>`;
+  }).join("");
+  document.getElementById("catStats").innerHTML = `<strong>カテゴリ別</strong><div style="margin-top:8px; display:grid; grid-template-columns:repeat(2,1fr); gap:6px;">${byCat}</div>`;
+}
 
-    async function loadData() {
-      const lsItems = readLS(KEY, []);
-      const lsLogs = readLS(LOG_KEY, []);
-      const lsOutfits = readLS(OUTFIT_KEY, {});
-      items = Array.isArray(lsItems) ? lsItems : [];
-      logs = Array.isArray(lsLogs) ? lsLogs : [];
-      outfits = (lsOutfits && typeof lsOutfits === "object") ? lsOutfits : {};
+function renderAll() {
+  renderCatBar();
+  renderGrid();
+  renderCalendar();
+  renderStats();
+  document.getElementById("userEmailLabel").textContent = currentUser?.email || "";
+}
 
-      try {
-        await openDB();
-        const dbItems = await idbGet(KEY);
-        const dbLogs = await idbGet(LOG_KEY);
-        const dbOutfits = await idbGet(OUTFIT_KEY);
+async function openDetail(id) {
+  const item = items.find((i) => i.id === id);
+  if (!item) return;
+  detailItemId = id;
+  document.getElementById("detailBrand").textContent = item.brand || "名称なし";
+  document.getElementById("detailMeta").textContent =
+    `${item.cat} / ${item.wears || 0}回` +
+    (item.bought_at ? ` / 購入: ${item.bought_at}` : "") +
+    (item.price ? ` / ¥${Number(item.price).toLocaleString()}` : "");
+  document.getElementById("detailImg").src = item.photo_path ? await getSignedUrl(item.photo_path) : "";
+  document.getElementById("detailModal").classList.add("open");
+}
 
-        if (Array.isArray(dbItems)) {
-          items = dbItems;
-        } else if (items.length) {
-          await idbSet(KEY, items);
-        }
-        if (Array.isArray(dbLogs)) {
-          logs = dbLogs;
-        } else if (logs.length) {
-          await idbSet(LOG_KEY, logs);
-        }
-        if (dbOutfits && typeof dbOutfits === "object") {
-          outfits = dbOutfits;
-        } else if (Object.keys(outfits).length) {
-          await idbSet(OUTFIT_KEY, outfits);
-        }
-      } catch (_) {}
-
-      // 既存の「ボトムス」を「パンツ」へ自動移行
-      let itemsMigrated = false;
-      items = items.map(it => {
-        if (it && it.cat === "ボトムス") {
-          itemsMigrated = true;
-          return { ...it, cat: "パンツ" };
-        }
-        return it;
-      });
-      if (itemsMigrated) await saveItems();
-
-      let logsMigrated = false;
-      logs = logs.map(l => {
-        if (l && l.cat === "ボトムス") {
-          logsMigrated = true;
-          return { ...l, cat: "パンツ" };
-        }
-        return l;
-      });
-      if (logsMigrated) await saveLogs();
-    }
-
-    async function saveItems() {
-      const ok = await idbSet(KEY, items);
-      if (ok) return true;
-      try {
-        localStorage.setItem(KEY, JSON.stringify(items));
-        return true;
-      } catch (_) { return false; }
-    }
-    async function saveLogs() {
-      if (await idbSet(LOG_KEY, logs)) return;
-      try { localStorage.setItem(LOG_KEY, JSON.stringify(logs)); } catch (_) {}
-    }
-    async function saveOutfits() {
-      if (await idbSet(OUTFIT_KEY, outfits)) return;
-      try { localStorage.setItem(OUTFIT_KEY, JSON.stringify(outfits)); } catch (_) {}
-    }
-
-    function esc(s) {
-      return String(s ?? "").replace(/[&<>"']/g, m => ({
-        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-      }[m]));
-    }
-
-    function compressPhoto(file, cb) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          const max = 720;
-          const scale = Math.min(1, max / Math.max(img.width, img.height));
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-          cb(canvas.toDataURL("image/jpeg", 0.72));
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    async function recordWear(item, delta, dateStr = toDateStr(new Date())) {
-      item.wears = Math.max(0, (item.wears || 0) + delta);
-      if (delta > 0) {
-        logs.unshift({ id: Date.now() + Math.random(), date: dateStr, itemId: item.id, brand: item.brand, cat: item.cat });
-        logs = logs.slice(0, 400);
-        await saveLogs();
-      }
-      await saveItems();
-    }
-
-    function filteredItems() {
-      let list = activeCat === "すべて" ? items.slice() : items.filter(it => it.cat === activeCat);
-      if (queryText.trim()) {
-        const q = queryText.trim().toLowerCase();
-        list = list.filter(it => (it.brand || "").toLowerCase().includes(q) || (it.cat || "").toLowerCase().includes(q));
-      }
-      if (sortBy === "wears_desc") list.sort((a,b) => (b.wears||0) - (a.wears||0));
-      if (sortBy === "wears_asc") list.sort((a,b) => (a.wears||0) - (b.wears||0));
-      if (sortBy === "price_desc") list.sort((a,b) => (b.price||0) - (a.price||0));
-      return list;
-    }
-
-    function renderCats() {
-      const el = document.getElementById("cats");
-      el.style.display = navTab === "home" ? "flex" : "none";
-      el.innerHTML = CATS.map(c =>
-        `<button type="button" class="cat-tab ${c === activeCat ? "active" : ""}" data-cat="${esc(c)}">${esc(c)}</button>`
-      ).join("");
-      el.querySelectorAll(".cat-tab").forEach(btn => {
-        btn.onclick = () => { activeCat = btn.dataset.cat; render(); };
-      });
-    }
-
-    function openForm(item = null) {
-      closeModal();
-      navTab = "form";
-      editingId = item ? item.id : null;
-      draftPhoto = item ? (item.photo || "") : "";
-      render();
-    }
-
-    function renderCalendar(app) {
-      const first = new Date(calYear, calMonth, 1);
-      const lastDay = new Date(calYear, calMonth + 1, 0).getDate();
-      const startDow = first.getDay();
-      const dows = ["日","月","火","水","木","金","土"];
-
-      const currentIds = Array.isArray(outfits[selectedDate]) ? outfits[selectedDate] : [];
-      if (!draftOutfitIds.length && currentIds.length) draftOutfitIds = currentIds.slice();
-
-      const cells = [];
-      for (let i = 0; i < startDow; i++) cells.push(`<div class="cal-day empty"></div>`);
-      for (let d = 1; d <= lastDay; d++) {
-        const ds = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-        const hasOutfit = Array.isArray(outfits[ds]) && outfits[ds].length > 0;
-        const hasLog = logs.some(l => l.date === ds);
-        const sel = ds === selectedDate ? "selected" : "";
-        cells.push(`
-          <button type="button" class="cal-day ${sel}" data-date="${ds}">
-            <span>${d}</span>
-            ${(hasOutfit || hasLog) ? `<span class="cal-dot"></span>` : `<span style="height:5px"></span>`}
-          </button>
-        `);
-      }
-
-      const pickedItems = items.filter(it => (outfits[selectedDate] || []).includes(it.id));
-
-      app.innerHTML = `
-        <div class="panel">
-          <div class="cal-head">
-            <button type="button" class="btn sub" id="prev-m">‹</button>
-            <strong>${calYear}年 ${calMonth + 1}月</strong>
-            <button type="button" class="btn sub" id="next-m">›</button>
-          </div>
-          <div class="cal-grid">
-            ${dows.map(w => `<div class="cal-dow">${w}</div>`).join("")}
-            ${cells.join("")}
-          </div>
-        </div>
-
-        <div class="panel">
-          <div class="cal-head" style="margin-bottom:8px">
-            <strong>${esc(selectedDate)} のコーデ</strong>
-            <button type="button" class="btn" id="toggle-pick">${draftOutfitIds.length || currentIds.length ? "編集" : "記録する"}</button>
-          </div>
-          ${pickedItems.length ? `
-            <div class="grid3" style="margin-bottom:10px">
-              ${pickedItems.map(it => `
-                <div class="tile" data-id="${it.id}">
-                  ${it.photo ? `<img src="${it.photo}" alt="">` : `<div class="ph">${esc(it.brand)}</div>`}
-                  <span class="wear-pill">${esc(it.cat)}</span>
-                </div>
-              `).join("")}
-            </div>
-          ` : `<p class="muted" style="margin:0">この日のコーデ記録はまだありません。</p>`}
-
-          <div id="picker" style="display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
-            <div class="muted">着たアイテムをタップして選択（複数可）</div>
-            <div class="pick-grid" id="pick-grid">
-              ${items.map(it => {
-                const picked = draftOutfitIds.includes(it.id);
-                return `
-                  <div class="pick-tile ${picked ? "picked" : ""}" data-id="${it.id}">
-                    ${it.photo ? `<img src="${it.photo}" alt="">` : `<div class="pick-ph">${esc(it.brand)}</div>`}
-                  </div>
-                `;
-              }).join("")}
-            </div>
-            <div class="row" style="margin-top:12px">
-              <button type="button" class="btn" id="save-outfit">この日で保存（着用+1）</button>
-              <button type="button" class="btn danger" id="clear-outfit">記録を削除</button>
-            </div>
-          </div>
-        </div>
-      `;
-
-      document.getElementById("prev-m").onclick = () => {
-        const d = new Date(calYear, calMonth - 1, 1);
-        calYear = d.getFullYear(); calMonth = d.getMonth(); render();
-      };
-      document.getElementById("next-m").onclick = () => {
-        const d = new Date(calYear, calMonth + 1, 1);
-        calYear = d.getFullYear(); calMonth = d.getMonth(); render();
-      };
-
-      app.querySelectorAll(".cal-day[data-date]").forEach(btn => {
-        btn.onclick = () => {
-          selectedDate = btn.dataset.date;
-          draftOutfitIds = (outfits[selectedDate] || []).slice();
-          render();
-        };
-      });
-
-      app.querySelectorAll(".panel .tile[data-id]").forEach(tile => {
-        tile.onclick = () => openModal(Number(tile.dataset.id));
-      });
-
-      const picker = document.getElementById("picker");
-      document.getElementById("toggle-pick").onclick = () => {
-        draftOutfitIds = (outfits[selectedDate] || []).slice();
-        picker.style.display = picker.style.display === "none" ? "block" : "none";
-        syncPickTiles();
-      };
-
-      function syncPickTiles() {
-        app.querySelectorAll(".pick-tile").forEach(pt => {
-          const id = Number(pt.dataset.id);
-          pt.classList.toggle("picked", draftOutfitIds.includes(id));
-        });
-      }
-
-      app.querySelectorAll(".pick-tile").forEach(pt => {
-        pt.onclick = () => {
-          const id = Number(pt.dataset.id);
-          if (draftOutfitIds.includes(id)) {
-            draftOutfitIds = draftOutfitIds.filter(x => x !== id);
-          } else {
-            draftOutfitIds.push(id);
-          }
-          syncPickTiles();
-        };
-      });
-
-      document.getElementById("save-outfit").onclick = async () => {
-        const prev = outfits[selectedDate] || [];
-        const added = draftOutfitIds.filter(id => !prev.includes(id));
-        outfits[selectedDate] = draftOutfitIds.slice();
-        await saveOutfits();
-        for (const id of added) {
-          const it = items.find(x => x.id === id);
-          if (it) await recordWear(it, 1, selectedDate);
-        }
-        picker.style.display = "none";
-        render();
-      };
-
-      document.getElementById("clear-outfit").onclick = async () => {
-        delete outfits[selectedDate];
-        draftOutfitIds = [];
-        await saveOutfits();
-        picker.style.display = "none";
-        render();
-      };
-    }
-
-    function render() {
-      renderCats();
-      document.getElementById("filter-bar").classList.toggle("open", filterOpen && navTab === "home");
-      document.getElementById("toggle-filter").classList.toggle("active", filterOpen);
-      document.getElementById("fab-add").style.display = navTab === "form" ? "none" : "flex";
-
-      document.querySelectorAll("nav button").forEach(b => {
-        b.classList.toggle("active", b.dataset.nav === navTab);
-      });
-
-      const list = filteredItems();
-      document.getElementById("count").textContent =
-        activeCat === "すべて" ? `${items.length}点` : `${list.length}/${items.length}点`;
-
-      const app = document.getElementById("app");
-
-      if (navTab === "form") {
-        const target = editingId ? items.find(x => x.id === editingId) : null;
-        const catOpts = CATS.filter(c => c !== "すべて").map(c =>
-          `<option ${target && target.cat === c ? "selected" : ""}>${esc(c)}</option>`
-        ).join("");
-        app.innerHTML = `
-          <form class="panel" id="form">
-            <h2 style="margin:0 0 14px;font-size:16px">${target ? "アイテムを編集" : "新規登録"}</h2>
-            <label>写真（ライブラリ／カメラ）
-              <input type="file" accept="image/*" id="photo">
-              <div class="preview-box" id="preview">${
-                draftPhoto ? `<img src="${draftPhoto}" alt="">` : `<span class="muted">未選択</span>`
-              }</div>
-            </label>
-            ${draftPhoto ? `<div class="row" style="margin-bottom:12px"><button type="button" class="btn sub" id="clear-photo">写真を外す</button></div>` : ""}
-            <label>ブランド名
-              <input id="brand" required placeholder="例: UNITED TOKYO, HARE" value="${esc(target ? target.brand : "")}">
-            </label>
-            <label>カテゴリ
-              <select id="cat">${catOpts}</select>
-            </label>
-            <label>購入時期（任意・年／月）
-              <input id="boughtAt" type="month" value="${esc(target && target.boughtAt ? target.boughtAt : "")}">
-            </label>
-            <label>購入価格（任意・後で追記可）
-              <input id="price" type="number" min="0" placeholder="未設定" value="${target && target.price != null ? target.price : ""}">
-            </label>
-            <label>着用回数
-              <input id="wears" type="number" min="0" value="${target ? (target.wears || 0) : 0}">
-            </label>
-            <div class="row">
-              <button type="submit" class="btn">${target ? "更新する" : "保存する"}</button>
-              <button type="button" class="btn sub" id="cancel-form">キャンセル</button>
-            </div>
-            <div class="err" id="form-err"></div>
-          </form>`;
-
-        document.getElementById("photo").addEventListener("change", e => {
-          const f = e.target.files && e.target.files[0];
-          if (!f) return;
-          compressPhoto(f, url => {
-            draftPhoto = url;
-            document.getElementById("preview").innerHTML = `<img src="${draftPhoto}" alt="">`;
-          });
-        });
-        const clearBtn = document.getElementById("clear-photo");
-        if (clearBtn) {
-          clearBtn.onclick = () => {
-            draftPhoto = "";
-            document.getElementById("preview").innerHTML = `<span class="muted">未選択</span>`;
-          };
-        }
-        document.getElementById("cancel-form").onclick = () => {
-          editingId = null; draftPhoto = ""; navTab = "home"; render();
-        };
-        document.getElementById("form").addEventListener("submit", async e => {
-          e.preventDefault();
-          const brand = document.getElementById("brand").value.trim();
-          if (!brand) return;
-          const pRaw = document.getElementById("price").value;
-          const boughtAtRaw = document.getElementById("boughtAt").value.trim();
-          const rec = {
-            id: target ? target.id : Date.now(),
-            brand,
-            cat: document.getElementById("cat").value,
-            boughtAt: boughtAtRaw || null,
-            price: pRaw === "" ? null : Math.max(0, Number(pRaw)),
-            wears: Math.max(0, Number(document.getElementById("wears").value || 0)),
-            photo: draftPhoto
-          };
-          const prev = items.slice();
-          items = target ? items.map(x => x.id === target.id ? rec : x) : [rec, ...items];
-          if (!(await saveItems())) {
-            items = prev;
-            document.getElementById("form-err").textContent = "保存に失敗しました。プライベートブラウズ等では保存が制限される場合があります。";
-            return;
-          }
-          editingId = null; draftPhoto = ""; navTab = "home"; render();
-        });
-        return;
-      }
-
-      if (navTab === "calendar") {
-        renderCalendar(app);
-        return;
-      }
-
-      if (navTab === "stats") {
-        const totalWears = items.reduce((s, x) => s + (x.wears || 0), 0);
-        const priced = items.filter(x => x.price != null);
-        const totalPrice = priced.reduce((s, x) => s + Number(x.price || 0), 0);
-        const cpa = totalWears > 0 && totalPrice > 0 ? Math.round(totalPrice / totalWears) : null;
-        const top = items.slice().sort((a,b) => (b.wears||0) - (a.wears||0)).slice(0, 5);
-        app.innerHTML = `
-          <div class="stats">
-            <div class="stat"><div class="muted">登録点数</div><div class="num">${items.length}点</div></div>
-            <div class="stat"><div class="muted">総着用回数</div><div class="num">${totalWears}回</div></div>
-            <div class="stat"><div class="muted">登録合計金額</div><div class="num">¥${totalPrice.toLocaleString()}</div></div>
-            <div class="stat"><div class="muted">全体CPA目安</div><div class="num">${cpa != null ? `¥${cpa.toLocaleString()}` : "—"}</div></div>
-          </div>
-          <div class="panel">
-            <h2 style="margin:0 0 10px;font-size:15px">よく着ているアイテム</h2>
-            ${top.length ? top.map(x => `
-              <div class="log-item">
-                <div><strong>${esc(x.brand)}</strong> <span class="muted">${esc(x.cat)}</span></div>
-                <strong>${x.wears || 0}回</strong>
-              </div>
-            `).join("") : `<p class="muted" style="margin:0">データがありません。</p>`}
-          </div>`;
-        return;
-      }
-
-      if (navTab === "more") {
-        app.innerHTML = `
-          <div class="panel">
-            <h2 style="margin:0 0 8px;font-size:15px">バックアップ・復元</h2>
-            <p class="muted" style="margin:0 0 12px">端末変更やブラウザ消去に備えてJSONで保存できます（保存先: IndexedDB）。</p>
-            <div class="row">
-              <button type="button" class="btn" id="export-json">JSON書き出し</button>
-              <label class="btn sub" style="margin:0;cursor:pointer">
-                JSON読み込み<input type="file" accept="application/json" id="import-json" style="display:none">
-              </label>
-            </div>
-            <div class="err" id="more-msg" style="color:#18181b"></div>
-          </div>`;
-        document.getElementById("export-json").onclick = () => {
-          const blob = new Blob([JSON.stringify({ items, logs, outfits }, null, 2)], { type: "application/json" });
-          const a = document.createElement("a");
-          a.href = URL.createObjectURL(blob);
-          a.download = `my-closet-${toDateStr(new Date())}.json`;
-          a.click();
-        };
-        document.getElementById("import-json").addEventListener("change", e => {
-          const f = e.target.files && e.target.files[0];
-          if (!f) return;
-          const r = new FileReader();
-          r.onload = async () => {
-            try {
-              const data = JSON.parse(r.result);
-              if (Array.isArray(data.items)) { items = data.items; await saveItems(); }
-              if (Array.isArray(data.logs)) { logs = data.logs; await saveLogs(); }
-              if (data.outfits && typeof data.outfits === "object") { outfits = data.outfits; await saveOutfits(); }
-              document.getElementById("more-msg").textContent = "復元しました。";
-              render();
-            } catch (_) {
-              document.getElementById("more-msg").textContent = "JSONの読み込みに失敗しました。";
-            }
-          };
-          r.readAsText(f);
-        });
-        return;
-      }
-
-      if (!list.length) {
-        app.innerHTML = `<div class="panel"><p class="muted" style="margin:0">表示できるアイテムがありません。右下の「＋」から追加してください。</p></div>`;
-        return;
-      }
-
-      app.innerHTML = `<div class="grid3">${list.map(it => `
-        <div class="tile" data-id="${it.id}">
-          ${it.photo
-            ? `<img src="${it.photo}" alt="${esc(it.brand)}">`
-            : `<div class="ph"><strong>${esc(it.brand)}</strong><span>${esc(it.cat)}</span></div>`}
-          <span class="wear-pill">${it.wears || 0}</span>
-        </div>
-      `).join("")}</div>`;
-
-      app.querySelectorAll(".tile").forEach(tile => {
-        tile.onclick = () => openModal(Number(tile.dataset.id));
-      });
-    }
-
-    function openModal(id) {
-      const it = items.find(x => x.id === id);
-      if (!it) return;
-      const modal = document.getElementById("modal");
-      const idx = items.findIndex(x => x.id === id);
-      document.getElementById("modal-count").textContent = `${idx + 1} / ${items.length}`;
-      document.getElementById("modal-img-wrap").innerHTML = it.photo
-        ? `<img src="${it.photo}" alt="${esc(it.brand)}">`
-        : `<div class="muted" style="color:#d4d4d8;font-size:14px">写真なし</div>`;
-
-      const cpa = (it.price && it.wears > 0) ? ` ・ 1回約¥${Math.round(it.price / it.wears).toLocaleString()}` : "";
-      const priceText = it.price != null ? `¥${Number(it.price).toLocaleString()}` : "価格未設定";
-      const boughtText = it.boughtAt ? ` ・ 購入: ${esc(it.boughtAt)}` : "";
-
-      document.getElementById("modal-sheet").innerHTML = `
-        <div class="modal-title">${esc(it.brand)}</div>
-        <div class="modal-meta">${esc(it.cat)} ・ ${it.wears || 0}回 ・ ${priceText}${cpa}${boughtText}</div>
-        <div class="row" style="margin-top:12px">
-          <button type="button" class="btn" id="m-inc">+1</button>
-          <button type="button" class="btn sub" id="m-dec">-1</button>
-          <button type="button" class="btn sub" id="m-edit">編集</button>
-          <button type="button" class="btn danger" id="m-del">削除</button>
-        </div>`;
-
-      document.getElementById("m-inc").onclick = async () => { await recordWear(it, 1); openModal(id); render(); };
-      document.getElementById("m-dec").onclick = async () => { await recordWear(it, -1); openModal(id); render(); };
-      document.getElementById("m-edit").onclick = () => openForm(it);
-      document.getElementById("m-del").onclick = async () => {
-        if (!confirm(`${it.brand} を削除しますか？`)) return;
-        items = items.filter(x => x.id !== id);
-        await saveItems();
-        closeModal();
-        render();
-      };
-      modal.classList.add("open");
-      modal.setAttribute("aria-hidden", "false");
-    }
-
-    function closeModal() {
-      const modal = document.getElementById("modal");
-      modal.classList.remove("open");
-      modal.setAttribute("aria-hidden", "true");
-    }
-
-    document.getElementById("modal-close").onclick = closeModal;
-    document.getElementById("modal").onclick = e => {
-      if (e.target.id === "modal" || e.target.id === "modal-img-wrap") closeModal();
-    };
-    document.getElementById("toggle-filter").onclick = () => {
-      filterOpen = !filterOpen;
-      render();
-    };
-    document.getElementById("q").addEventListener("input", e => { queryText = e.target.value; render(); });
-    document.getElementById("sort").addEventListener("change", e => { sortBy = e.target.value; render(); });
-    document.getElementById("fab-add").onclick = () => openForm(null);
-
-    document.querySelectorAll("nav button").forEach(btn => {
-      btn.onclick = () => {
-        editingId = null; draftPhoto = "";
-        navTab = btn.dataset.nav;
-        draftOutfitIds = (outfits[selectedDate] || []).slice();
-        render();
-      };
+async function adjustWear(delta) {
+  const item = items.find((i) => i.id === detailItemId);
+  if (!item) return;
+  const nextWears = Math.max(0, (Number(item.wears) || 0) + delta);
+  const { error } = await sb.from("closet_items").update({ wears: nextWears, updated_at: new Date().toISOString() }).eq("id", item.id);
+  if (error) return alert(error.message);
+  if (delta > 0) {
+    await sb.from("closet_logs").insert({
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      user_id: currentUser.id, date: todayStr(), item_id: item.id, brand: item.brand, cat: item.cat,
     });
+  }
+  item.wears = nextWears;
+  openDetail(item.id);
+  renderGrid();
+  renderStats();
+}
 
-    (async () => {
-      await loadData();
-      render();
-    })();
-  </script>
+function openEditModal(item = null) {
+  editingItemId = item ? item.id : null;
+  document.getElementById("editModalTitle").textContent = item ? "アイテム編集" : "アイテム追加";
+  const sel = document.getElementById("editCat");
+  sel.innerHTML = FORM_CATEGORIES.map((c) => `<option value="${c}">${c}</option>`).join("");
+  document.getElementById("editPhoto").value = "";
+  document.getElementById("editBrand").value = item?.brand || "";
+  sel.value = normalizeCat(item?.cat || "トップス");
+  document.getElementById("editBoughtAt").value = item?.bought_at || "";
+  document.getElementById("editPrice").value = item?.price ?? "";
+  document.getElementById("editWears").value = item?.wears ?? 0;
+  document.getElementById("editModal").classList.add("open");
+}
+
+async function saveEdit() {
+  const id = editingItemId || Date.now();
+  const existing = items.find((i) => i.id === editingItemId);
+  let photoPath = existing?.photo_path || null;
+  const file = document.getElementById("editPhoto").files[0];
+  if (file) {
+    const blob = await compressImage(file);
+    photoPath = await uploadPhoto(id, blob);
+  }
+  const row = {
+    id,
+    user_id: currentUser.id,
+    brand: document.getElementById("editBrand").value.trim(),
+    cat: normalizeCat(document.getElementById("editCat").value),
+    bought_at: document.getElementById("editBoughtAt").value || null,
+    price: document.getElementById("editPrice").value ? Number(document.getElementById("editPrice").value) : null,
+    wears: Math.max(0, Number(document.getElementById("editWears").value) || 0),
+    photo_path: photoPath,
+    updated_at: new Date().toISOString(),
+  };
+  const { error } = await sb.from("closet_items").upsert(row);
+  if (error) return alert(error.message);
+  document.getElementById("editModal").classList.remove("open");
+  await loadAllData();
+}
+
+async function deleteDetailItem() {
+  const item = items.find((i) => i.id === detailItemId);
+  if (!item || !confirm("このアイテムを削除しますか？")) return;
+  if (item.photo_path) {
+    await sb.storage.from(BUCKET).remove([item.photo_path]);
+  }
+  await sb.from("closet_items").delete().eq("id", item.id);
+  document.getElementById("detailModal").classList.remove("open");
+  await loadAllData();
+}
+
+function openOutfitModal() {
+  const current = new Set(outfits[selectedDate] || []);
+  const wrap = document.getElementById("outfitChecklist");
+  wrap.innerHTML = items.map((i) => `
+    <label style="display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--line);">
+      <input type="checkbox" value="${i.id}" ${current.has(i.id) ? "checked" : ""} style="width:auto;" />
+      <span>${i.brand || "名称なし"}（${i.cat}）</span>
+    </label>
+  `).join("");
+  document.getElementById("outfitModal").classList.add("open");
+}
+
+async function saveOutfit() {
+  const ids = [...document.querySelectorAll("#outfitChecklist input:checked")].map((el) => Number(el.value));
+  const { error } = await sb.from("closet_outfits").upsert({
+    user_id: currentUser.id, date: selectedDate, item_ids: ids, updated_at: new Date().toISOString(),
+  });
+  if (error) return alert(error.message);
+  outfits[selectedDate] = ids;
+  document.getElementById("outfitModal").classList.remove("open");
+  renderCalendar();
+}
+
+async function exportJson() {
+  const payload = { exportedAt: new Date().toISOString(), items, logs, outfits };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `my-closet-backup-${todayStr()}.json`;
+  a.click();
+}
+
+async function importJson(file) {
+  const msg = document.getElementById("moreMsg");
+  msg.textContent = "復元中...";
+  try {
+    const data = JSON.parse(await file.text());
+    const srcItems = data.items || [];
+    for (const raw of srcItems) {
+      const id = Number(raw.id) || Date.now() + Math.floor(Math.random() * 1000);
+      let photoPath = raw.photo_path || null;
+      if (raw.photo && typeof raw.photo === "string" && raw.photo.startsWith("data:image")) {
+        const blob = await compressImage(raw.photo);
+        photoPath = await uploadPhoto(id, blob);
+      }
+      await sb.from("closet_items").upsert({
+        id,
+        user_id: currentUser.id,
+        brand: raw.brand || "",
+        cat: normalizeCat(raw.cat),
+        bought_at: raw.bought_at || raw.boughtAt || null,
+        price: raw.price ?? null,
+        wears: Number(raw.wears) || 0,
+        photo_path: photoPath,
+        updated_at: new Date().toISOString(),
+      });
+    }
+    for (const [date, ids] of Object.entries(data.outfits || {})) {
+      await sb.from("closet_outfits").upsert({
+        user_id: currentUser.id, date, item_ids: ids, updated_at: new Date().toISOString(),
+      });
+    }
+    msg.textContent = `復元完了（${srcItems.length}件）`;
+    await loadAllData();
+  } catch (e) {
+    msg.textContent = `復元失敗: ${e.message}`;
+  }
+}
+
+// イベント結線
+document.getElementById("btnSignIn").onclick = async () => {
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  document.getElementById("authMsg").textContent = error ? error.message : "";
+};
+document.getElementById("btnSignUp").onclick = async () => {
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+  const { error } = await sb.auth.signUp({ email, password });
+  document.getElementById("authMsg").textContent = error ? error.message : "確認メールを確認してください（未設定の場合はそのままログインできます）。";
+};
+document.getElementById("btnSignOut").onclick = async () => { await sb.auth.signOut(); };
+document.getElementById("btnRefresh").onclick = loadAllData;
+document.getElementById("btnOpenAdd").onclick = () => openEditModal(null);
+document.getElementById("btnCancelEdit").onclick = () => document.getElementById("editModal").classList.remove("open");
+document.getElementById("btnSaveEdit").onclick = saveEdit;
+document.getElementById("btnCloseDetail").onclick = () => document.getElementById("detailModal").classList.remove("open");
+document.getElementById("btnWearPlus").onclick = () => adjustWear(1);
+document.getElementById("btnWearMinus").onclick = () => adjustWear(-1);
+document.getElementById("btnEditItem").onclick = () => {
+  const item = items.find((i) => i.id === detailItemId);
+  document.getElementById("detailModal").classList.remove("open");
+  openEditModal(item);
+};
+document.getElementById("btnDeleteItem").onclick = deleteDetailItem;
+document.getElementById("btnPickOutfit").onclick = openOutfitModal;
+document.getElementById("btnCancelOutfit").onclick = () => document.getElementById("outfitModal").classList.remove("open");
+document.getElementById("btnSaveOutfit").onclick = saveOutfit;
+document.getElementById("prevMonth").onclick = () => { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } renderCalendar(); };
+document.getElementById("nextMonth").onclick = () => { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); };
+document.getElementById("btnExportJson").onclick = exportJson;
+document.getElementById("importJsonInput").onchange = (e) => { if (e.target.files[0]) importJson(e.target.files[0]); };
+
+document.querySelectorAll(".nav button").forEach((btn) => {
+  btn.onclick = () => {
+    document.querySelectorAll(".nav button").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    const t = btn.dataset.tab;
+    document.getElementById("tabCloset").style.display = t === "closet" ? "" : "none";
+    document.getElementById("tabCalendar").style.display = t === "calendar" ? "" : "none";
+    document.getElementById("tabStats").style.display = t === "stats" ? "" : "none";
+    document.getElementById("tabMore").style.display = t === "more" ? "" : "none";
+  };
+});
+
+initDates();
+sb.auth.onAuthStateChange(async (_event, session) => {
+  currentUser = session?.user || null;
+  if (currentUser) {
+    document.getElementById("authView").style.display = "none";
+    document.getElementById("appView").style.display = "";
+    await loadAllData();
+  } else {
+    document.getElementById("appView").style.display = "none";
+    document.getElementById("authView").style.display = "";
+  }
+});
+</script>
 </body>
 </html>
