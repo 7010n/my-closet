@@ -579,6 +579,9 @@
             <label>カテゴリ
               <select id="cat">${catOpts}</select>
             </label>
+            <label>購入時期（任意・年／月）
+              <input id="boughtAt" type="month" value="${esc(target && target.boughtAt ? target.boughtAt : "")}">
+            </label>
             <label>購入価格（任意・後で追記可）
               <input id="price" type="number" min="0" placeholder="未設定" value="${target && target.price != null ? target.price : ""}">
             </label>
@@ -615,10 +618,12 @@
           const brand = document.getElementById("brand").value.trim();
           if (!brand) return;
           const pRaw = document.getElementById("price").value;
+          const boughtAtRaw = document.getElementById("boughtAt").value.trim();
           const rec = {
             id: target ? target.id : Date.now(),
             brand,
             cat: document.getElementById("cat").value,
+            boughtAt: boughtAtRaw || null,
             price: pRaw === "" ? null : Math.max(0, Number(pRaw)),
             wears: Math.max(0, Number(document.getElementById("wears").value || 0)),
             photo: draftPhoto
@@ -737,10 +742,11 @@
 
       const cpa = (it.price && it.wears > 0) ? ` ・ 1回約¥${Math.round(it.price / it.wears).toLocaleString()}` : "";
       const priceText = it.price != null ? `¥${Number(it.price).toLocaleString()}` : "価格未設定";
+      const boughtText = it.boughtAt ? ` ・ 購入: ${esc(it.boughtAt)}` : "";
 
       document.getElementById("modal-sheet").innerHTML = `
         <div class="modal-title">${esc(it.brand)}</div>
-        <div class="modal-meta">${esc(it.cat)} ・ ${it.wears || 0}回 ・ ${priceText}${cpa}</div>
+        <div class="modal-meta">${esc(it.cat)} ・ ${it.wears || 0}回 ・ ${priceText}${cpa}${boughtText}</div>
         <div class="row" style="margin-top:12px">
           <button type="button" class="btn" id="m-inc">+1</button>
           <button type="button" class="btn sub" id="m-dec">-1</button>
