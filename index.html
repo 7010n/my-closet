@@ -38,6 +38,7 @@
   .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
   .btn.danger { color: var(--danger); border-color: #f0c2be; }
   .btn.sm { padding: 5px 9px; font-size: 12px; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
   .cat-bar {
     display: flex; gap: 6px; overflow-x: auto; padding: 10px 14px;
@@ -118,7 +119,6 @@
 
   .auth-wrap { max-width: 380px; margin: 48px auto; padding: 0 16px; }
   .msg { font-size: 13px; color: var(--muted); margin-top: 8px; }
-  .err { color: var(--danger); }
   .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .stat-box { border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
   .stat-num { font-size: 20px; font-weight: 700; }
@@ -270,6 +270,8 @@ let activeCat = "すべて";
 let calYear, calMonth, selectedDate;
 let detailItemId = null;
 let editingItemId = null;
+let isSavingEdit = false;
+let isLoadingAll = false;
 
 const normalizeCat = (c) => (c === "ボトムス" ? "パンツ" : (FORM_CATEGORIES.includes(c) ? c : "トップス"));
 const setStatus = (t) => { document.getElementById("syncStatus").textContent = t; };
@@ -284,14 +286,20 @@ function initDates() {
 
 async function compressImage(fileOrDataUrl, maxSide = 720, quality = 0.72) {
   const img = new Image();
-  img.src = typeof fileOrDataUrl === "string" ? fileOrDataUrl : URL.createObjectURL(fileOrDataUrl);
-  await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
-  const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(img.width * scale));
-  canvas.height = Math.max(1, Math.round(img.height * scale));
-  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-  return await new Promise((res) => canvas.toBlob((b) => res(b), "image/jpeg", quality));
+  const isBlob = typeof fileOrDataUrl !== "string";
+  const objectUrl = isBlob ? URL.createObjectURL(fileOrDataUrl) : null;
+  img.src = isBlob ? objectUrl : fileOrDataUrl;
+  try {
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+    const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    return await new Promise((res) => canvas.toBlob((b) => res(b), "image/jpeg", quality));
+  } finally {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+  }
 }
 
 async function uploadPhoto(itemId, blob) {
@@ -317,24 +325,30 @@ async function getSignedUrl(path) {
 }
 
 async function loadAllData() {
+  if (!currentUser || isLoadingAll) return;
+  isLoadingAll = true;
   setStatus("同期中...");
-  const [itemsRes, logsRes, outfitsRes] = await Promise.all([
-    sb.from("closet_items").select("*").eq("user_id", currentUser.id).order("id", { ascending: false }),
-    sb.from("closet_logs").select("*").eq("user_id", currentUser.id).order("created_at", { ascending: false }),
-    sb.from("closet_outfits").select("*").eq("user_id", currentUser.id),
-  ]);
-  if (itemsRes.error || logsRes.error || outfitsRes.error) {
-    setStatus("読み込みエラー");
-    return;
+  try {
+    const [itemsRes, logsRes, outfitsRes] = await Promise.all([
+      sb.from("closet_items").select("*").eq("user_id", currentUser.id).order("id", { ascending: false }),
+      sb.from("closet_logs").select("*").eq("user_id", currentUser.id).order("created_at", { ascending: false }),
+      sb.from("closet_outfits").select("*").eq("user_id", currentUser.id),
+    ]);
+    if (itemsRes.error || logsRes.error || outfitsRes.error) {
+      setStatus("読み込みエラー");
+      return;
+    }
+    items = (itemsRes.data || []).map((x) => ({ ...x, cat: normalizeCat(x.cat) }));
+    logs = logsRes.data || [];
+    outfits = {};
+    for (const r of outfitsRes.data || []) {
+      outfits[r.date] = Array.isArray(r.item_ids) ? r.item_ids : [];
+    }
+    setStatus(`同期済み (${items.length}点)`);
+    renderAll();
+  } finally {
+    isLoadingAll = false;
   }
-  items = (itemsRes.data || []).map((x) => ({ ...x, cat: normalizeCat(x.cat) }));
-  logs = logsRes.data || [];
-  outfits = {};
-  for (const r of outfitsRes.data || []) {
-    outfits[r.date] = Array.isArray(r.item_ids) ? r.item_ids : [];
-  }
-  setStatus(`同期済み (${items.length}点)`);
-  renderAll();
 }
 
 function renderCatBar() {
@@ -488,29 +502,52 @@ function openEditModal(item = null) {
 }
 
 async function saveEdit() {
-  const id = editingItemId || Date.now();
-  const existing = items.find((i) => i.id === editingItemId);
-  let photoPath = existing?.photo_path || null;
-  const file = document.getElementById("editPhoto").files[0];
-  if (file) {
-    const blob = await compressImage(file);
-    photoPath = await uploadPhoto(id, blob);
+  if (isSavingEdit) return;
+  isSavingEdit = true;
+
+  const btnSave = document.getElementById("btnSaveEdit");
+  const btnCancel = document.getElementById("btnCancelEdit");
+  btnSave.disabled = true;
+  btnCancel.disabled = true;
+  btnSave.textContent = "保存中...";
+
+  try {
+    const id = editingItemId || Date.now();
+    const existing = items.find((i) => i.id === editingItemId);
+    let photoPath = existing?.photo_path || null;
+    const file = document.getElementById("editPhoto").files[0];
+
+    if (file) {
+      const blob = await compressImage(file);
+      photoPath = await uploadPhoto(id, blob);
+    }
+
+    const row = {
+      id,
+      user_id: currentUser.id,
+      brand: document.getElementById("editBrand").value.trim(),
+      cat: normalizeCat(document.getElementById("editCat").value),
+      bought_at: document.getElementById("editBoughtAt").value || null,
+      price: document.getElementById("editPrice").value ? Number(document.getElementById("editPrice").value) : null,
+      wears: Math.max(0, Number(document.getElementById("editWears").value) || 0),
+      photo_path: photoPath,
+      updated_at: new Date().toISOString(),
+    };
+
+    const { error } = await sb.from("closet_items").upsert(row, { onConflict: "id" });
+    if (error) throw error;
+
+    document.getElementById("editModal").classList.remove("open");
+    document.getElementById("editPhoto").value = "";
+    await loadAllData();
+  } catch (e) {
+    alert(e.message || "保存に失敗しました");
+  } finally {
+    isSavingEdit = false;
+    btnSave.disabled = false;
+    btnCancel.disabled = false;
+    btnSave.textContent = "保存";
   }
-  const row = {
-    id,
-    user_id: currentUser.id,
-    brand: document.getElementById("editBrand").value.trim(),
-    cat: normalizeCat(document.getElementById("editCat").value),
-    bought_at: document.getElementById("editBoughtAt").value || null,
-    price: document.getElementById("editPrice").value ? Number(document.getElementById("editPrice").value) : null,
-    wears: Math.max(0, Number(document.getElementById("editWears").value) || 0),
-    photo_path: photoPath,
-    updated_at: new Date().toISOString(),
-  };
-  const { error } = await sb.from("closet_items").upsert(row);
-  if (error) return alert(error.message);
-  document.getElementById("editModal").classList.remove("open");
-  await loadAllData();
 }
 
 async function deleteDetailItem() {
@@ -554,6 +591,7 @@ async function exportJson() {
   a.href = URL.createObjectURL(blob);
   a.download = `my-closet-backup-${todayStr()}.json`;
   a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 async function importJson(file) {
@@ -579,7 +617,7 @@ async function importJson(file) {
         wears: Number(raw.wears) || 0,
         photo_path: photoPath,
         updated_at: new Date().toISOString(),
-      });
+      }, { onConflict: "id" });
     }
     for (const [date, ids] of Object.entries(data.outfits || {})) {
       await sb.from("closet_outfits").upsert({
@@ -640,13 +678,22 @@ document.querySelectorAll(".nav button").forEach((btn) => {
 });
 
 initDates();
-sb.auth.onAuthStateChange(async (_event, session) => {
-  currentUser = session?.user || null;
+sb.auth.onAuthStateChange(async (event, session) => {
+  const nextUser = session?.user || null;
+  const userChanged = nextUser?.id !== currentUser?.id;
+  currentUser = nextUser;
+
   if (currentUser) {
     document.getElementById("authView").style.display = "none";
     document.getElementById("appView").style.display = "";
-    await loadAllData();
+    if (event === "SIGNED_IN" || event === "INITIAL_SESSION" || userChanged) {
+      await loadAllData();
+    }
   } else {
+    items = [];
+    logs = [];
+    outfits = {};
+    signedUrlCache = {};
     document.getElementById("appView").style.display = "none";
     document.getElementById("authView").style.display = "";
   }
