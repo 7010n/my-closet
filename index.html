@@ -80,6 +80,45 @@
     padding: 10px 12px; font-size: 14px; background: var(--surface); color: var(--ink);
   }
 
+  /* カラーピッカー */
+  .color-picker-wrap {
+    max-height: 240px; overflow-y: auto;
+    border: 1px solid var(--line); border-radius: 10px; padding: 8px;
+    background: #fafaf8;
+  }
+  .color-group {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 6px 0; border-bottom: 1px solid #ecece7;
+  }
+  .color-group:last-child { border-bottom: none; }
+  .color-group-label {
+    width: 68px; flex: 0 0 68px; font-size: 11px; color: var(--muted); padding-top: 8px;
+  }
+  .color-options {
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .color-opt {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    width: 54px; padding: 4px 2px; border-radius: 8px; border: 1.5px solid transparent;
+    background: transparent; cursor: pointer; font-size: 10px; color: var(--ink); text-align: center;
+    line-height: 1.15;
+  }
+  .color-opt.selected {
+    border-color: var(--ink); background: #ffffff; font-weight: 700;
+  }
+  .color-dot {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.18); flex-shrink: 0;
+  }
+  .color-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    vertical-align: middle;
+  }
+  .color-badge-dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.2); display: inline-block;
+  }
+
   .cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
   .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
   .cal-day {
@@ -233,6 +272,10 @@
       <label>カテゴリ</label>
       <select id="editCat"></select>
     </div>
+    <div class="field">
+      <label>カラー（選択中: <strong id="selectedColorLabel">未選択</strong>）</label>
+      <div id="colorPicker" class="color-picker-wrap"></div>
+    </div>
     <div class="field"><label>購入年月（任意・YYYY-MM）</label><input id="editBoughtAt" type="month" /></div>
     <div class="field"><label>価格（任意・円）</label><input id="editPrice" type="number" min="0" step="1" /></div>
     <div class="field"><label>着用回数</label><input id="editWears" type="number" min="0" step="1" value="0" /></div>
@@ -281,6 +324,100 @@ const BUCKET = "closet-photos";
 const CATEGORIES = ["すべて", "トップス", "シャツ", "パンツ", "スカート", "ワンピース", "セットアップ", "アウター", "靴", "バッグ"];
 const FORM_CATEGORIES = CATEGORIES.slice(1);
 
+const COLOR_GROUPS = [
+  { group: "ホワイト", items: [
+    { name: "ホワイト", swatch: "#FFFFFF" },
+    { name: "オフホワイト", swatch: "#F5F3EA" },
+    { name: "アイボリー", swatch: "#DDD6C1" },
+    { name: "キナリ", swatch: "#EDE6DC" },
+    { name: "クリーム", swatch: "#E8DCA8" },
+  ]},
+  { group: "ブラック", items: [
+    { name: "ブラック", swatch: "#1E1916" },
+  ]},
+  { group: "グレー", items: [
+    { name: "グレー", swatch: "#707070" },
+    { name: "ライトグレー", swatch: "#B3B3B3" },
+    { name: "ダークグレー", swatch: "#474747" },
+    { name: "チャコールグレー", swatch: "#3B3C40" },
+  ]},
+  { group: "ブラウン", items: [
+    { name: "ブラウン", swatch: "#7C4514" },
+    { name: "ダークブラウン", swatch: "#543B2E" },
+    { name: "モカ", swatch: "#8B6F56" },
+    { name: "テラコッタ", swatch: "#AD4D3E" },
+  ]},
+  { group: "ベージュ", items: [
+    { name: "ベージュ", swatch: "#C4BA99" },
+    { name: "ライトベージュ", swatch: "#DFD7C1" },
+    { name: "グレージュ", swatch: "#A9A195" },
+  ]},
+  { group: "キャメル", items: [
+    { name: "キャメル", swatch: "#B28352" },
+  ]},
+  { group: "グリーン", items: [
+    { name: "グリーン", swatch: "#007439" },
+    { name: "ダークグリーン", swatch: "#1A5132" },
+    { name: "ライトグリーン", swatch: "#9BCE83" },
+    { name: "ミント", swatch: "#76CA8E" },
+    { name: "オリーブ", swatch: "#5E5B24" },
+  ]},
+  { group: "カーキ", items: [
+    { name: "カーキ", swatch: "#5F6029" },
+  ]},
+  { group: "ネイビー", items: [
+    { name: "ネイビー", swatch: "#1B2064" },
+    { name: "ダークネイビー", swatch: "#15193D" },
+  ]},
+  { group: "ブルー", items: [
+    { name: "ブルー", swatch: "#0D70BB" },
+    { name: "ライトブルー", swatch: "#A6D4E3" },
+    { name: "ターコイズ", swatch: "#0DA0B6" },
+    { name: "インディゴ", swatch: "#264F73" },
+  ]},
+  { group: "パープル", items: [
+    { name: "パープル", swatch: "#681987" },
+    { name: "ラベンダー", swatch: "#968E9E" },
+    { name: "ライトパープル", swatch: "#B593CA" },
+    { name: "ダークパープル", swatch: "#3D1852" },
+  ]},
+  { group: "イエロー", items: [
+    { name: "イエロー", swatch: "#FFF000" },
+    { name: "マスタード", swatch: "#C8A962" },
+  ]},
+  { group: "ピンク", items: [
+    { name: "ピンク", swatch: "#C96A80" },
+    { name: "ベビーピンク", swatch: "#F8D1D1" },
+  ]},
+  { group: "レッド", items: [
+    { name: "レッド", swatch: "#CC121E" },
+    { name: "ワイン", swatch: "#7A173B" },
+  ]},
+  { group: "ボルドー", items: [
+    { name: "ボルドー", swatch: "#6D232A" },
+  ]},
+  { group: "オレンジ", items: [
+    { name: "オレンジ", swatch: "#EE6B00" },
+    { name: "ライトオレンジ", swatch: "#F6AC63" },
+    { name: "ダークオレンジ", swatch: "#BE4A0E" },
+  ]},
+  { group: "シルバー", items: [
+    { name: "シルバー", swatch: "#C0C0C0" },
+  ]},
+  { group: "ゴールド", items: [
+    { name: "ゴールド", swatch: "#F7D312" },
+  ]},
+  { group: "マルチカラー", items: [
+    { name: "マルチカラー", swatch: "conic-gradient(#0D70BB 0 25%, #EE3322 25% 50%, #F7D312 50% 75%, #2EA851 75% 100%)" },
+  ]},
+  { group: "その他", items: [
+    { name: "その他", swatch: "repeating-linear-gradient(45deg, #e0e0dc, #e0e0dc 4px, #f7f7f5 4px, #f7f7f5 8px)" },
+  ]},
+];
+
+const COLOR_MAP = {};
+COLOR_GROUPS.forEach((g) => g.items.forEach((it) => { COLOR_MAP[it.name] = it.swatch; }));
+
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 let currentUser = null;
@@ -292,6 +429,7 @@ let activeCat = "すべて";
 let calYear, calMonth, selectedDate;
 let detailItemId = null;
 let editingItemId = null;
+let selectedColor = "";
 let isSavingEdit = false;
 let isLoadingAll = false;
 
@@ -304,6 +442,31 @@ function initDates() {
   calYear = now.getFullYear();
   calMonth = now.getMonth();
   selectedDate = todayStr();
+}
+
+function renderColorPicker() {
+  document.getElementById("selectedColorLabel").textContent = selectedColor || "未選択";
+  const wrap = document.getElementById("colorPicker");
+  wrap.innerHTML = COLOR_GROUPS.map((g) => `
+    <div class="color-group">
+      <div class="color-group-label">${g.group}</div>
+      <div class="color-options">
+        ${g.items.map((c) => `
+          <button type="button" class="color-opt ${selectedColor === c.name ? "selected" : ""}" data-color="${c.name}">
+            <span class="color-dot" style="background:${c.swatch};"></span>
+            <span>${c.name}</span>
+          </button>
+        `).join("")}
+      </div>
+    </div>
+  `).join("");
+  wrap.querySelectorAll(".color-opt").forEach((btn) => {
+    btn.onclick = () => {
+      const name = btn.dataset.color;
+      selectedColor = selectedColor === name ? "" : name;
+      renderColorPicker();
+    };
+  });
 }
 
 async function compressImage(fileOrDataUrl, maxSide = 720, quality = 0.72) {
@@ -495,8 +658,11 @@ async function openDetail(id) {
   if (!item) return;
   detailItemId = id;
   document.getElementById("detailBrand").textContent = item.brand || "名称なし";
-  document.getElementById("detailMeta").textContent =
-    `${item.cat} / ${item.wears || 0}回` +
+  const colorHtml = item.color && COLOR_MAP[item.color]
+    ? ` / <span class="color-badge"><span class="color-badge-dot" style="background:${COLOR_MAP[item.color]};"></span>${item.color}</span>`
+    : (item.color ? ` / ${item.color}` : "");
+  document.getElementById("detailMeta").innerHTML =
+    `${item.cat}${colorHtml} / ${item.wears || 0}回` +
     (item.bought_at ? ` / 購入: ${item.bought_at}` : "") +
     (item.price ? ` / ¥${Number(item.price).toLocaleString()}` : "");
   document.getElementById("detailImg").src = item.photo_path ? await getSignedUrl(item.photo_path) : "";
@@ -529,6 +695,8 @@ function openEditModal(item = null) {
   document.getElementById("editPhoto").value = "";
   document.getElementById("editBrand").value = item?.brand || "";
   sel.value = normalizeCat(item?.cat || "トップス");
+  selectedColor = item?.color || "";
+  renderColorPicker();
   document.getElementById("editBoughtAt").value = item?.bought_at || "";
   document.getElementById("editPrice").value = item?.price ?? "";
   document.getElementById("editWears").value = item?.wears ?? 0;
@@ -561,6 +729,7 @@ async function saveEdit() {
       user_id: currentUser.id,
       brand: document.getElementById("editBrand").value.trim(),
       cat: normalizeCat(document.getElementById("editCat").value),
+      color: selectedColor || null,
       bought_at: document.getElementById("editBoughtAt").value || null,
       price: document.getElementById("editPrice").value ? Number(document.getElementById("editPrice").value) : null,
       wears: Math.max(0, Number(document.getElementById("editWears").value) || 0),
@@ -653,6 +822,7 @@ async function importJson(file) {
         user_id: currentUser.id,
         brand: raw.brand || "",
         cat: normalizeCat(raw.cat),
+        color: raw.color || null,
         bought_at: raw.bought_at || raw.boughtAt || null,
         price: raw.price ?? null,
         wears: Number(raw.wears) || 0,
